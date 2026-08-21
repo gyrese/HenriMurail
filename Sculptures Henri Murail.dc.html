@@ -61,7 +61,7 @@
 <header style="position:sticky;top:0;z-index:600;background:rgba(242,239,232,0.93);backdrop-filter:blur(8px);border-bottom:1px solid rgba(27,26,24,0.14)">
   <div style="max-width:1360px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
     <div onClick="{{ goHome }}" style="cursor:pointer;display:flex;align-items:baseline;gap:10px">
-      <span style="font-family:'EB Garamond',serif;font-size:21px;letter-spacing:0.02em">Henri Murail</span>
+      <span style="font-family:'EB Garamond',serif;font-size:21px;letter-spacing:0.02em">Henry Murail</span>
       <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538">Recensement</span>
     </div>
     <nav style="display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;font-size:13.5px;letter-spacing:0.02em">
@@ -80,11 +80,11 @@
   <section style="max-width:1360px;margin:0 auto;padding:56px 24px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:48px;align-items:end">
     <div>
       <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 26px">Archives familiales · Vendée</p>
-      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,6.4vw,74px);line-height:1.02;letter-spacing:-0.015em;margin:0 0 22px;text-wrap:balance">Les sculptures de Henri Murail</h1>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,6.4vw,74px);line-height:1.02;letter-spacing:-0.015em;margin:0 0 22px;text-wrap:balance">Les sculptures de Henry Murail</h1>
       <p style="font-size:19px;line-height:1.5;color:#5C574E;max-width:46ch;margin:0 0 36px">À la découverte de l'œuvre d'un sculpteur vendéen</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
         <span onClick="{{ goMap }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:15px 28px;font-size:14px;letter-spacing:0.04em;display:inline-block" style-hover="background:#8A6538">Explorer les sculptures</span>
-        <span onClick="{{ goBio }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:15px 28px;font-size:14px;letter-spacing:0.04em;display:inline-block" style-hover="border-color:#1B1A18;background:rgba(27,26,24,0.04)">Découvrir Henri Murail</span>
+        <span onClick="{{ goBio }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:15px 28px;font-size:14px;letter-spacing:0.04em;display:inline-block" style-hover="border-color:#1B1A18;background:rgba(27,26,24,0.04)">Découvrir Henry Murail</span>
       </div>
     </div>
     <figure style="margin:0;position:relative">
@@ -138,10 +138,10 @@
       <p style="font-size:16px;line-height:1.6;color:#5C574E;max-width:52ch;margin:0 0 26px">Le recensement est ouvert et progressif. Si vous connaissez l'emplacement d'une œuvre, une date, un commanditaire ou possédez une photographie, la famille recueille toutes les informations.</p>
       <span onClick="{{ openReport }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:14px 26px;font-size:14px;display:inline-block" style-hover="border-color:#8A6538;color:#8A6538">Signaler une information</span>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-      <img src="uploads/photos-1787210150748-lrzw.jpg" alt="Étude, bronze" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block">
-      <img src="uploads/photos-1787210150750-7nuj.jpg" alt="Étude sur socle de pierre" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;margin-top:32px">
-    </div>
+    <figure style="margin:0">
+      <img src="uploads/photos-1787210150761-78vo.jpg" alt="Monument au maréchal Leclerc, square Amiral-Halgan, Nantes" style="width:100%;aspect-ratio:4/5;object-fit:cover;display:block">
+      <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E;padding-top:10px;letter-spacing:0.04em">Monument au maréchal Leclerc, bronze, 1995 — square Amiral-Halgan, Nantes</figcaption>
+    </figure>
   </section>
 </div>
 </sc-if>
@@ -152,6 +152,9 @@
   <div style="max-width:1360px;margin:0 auto;padding:32px 24px 16px">
     <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:34px;margin:0 0 6px">Carte des sculptures</h1>
     <p style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ countLabel }}</p>
+    <sc-if value="{{ hasUnmapped }}">
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;color:#B4783C;margin:6px 0 0">{{ unmappedLabel }}</p>
+    </sc-if>
   </div>
 
   <div style="max-width:1360px;margin:0 auto;padding:0 24px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -381,9 +384,18 @@
       </dl>
 
       <div>
-        <div id="hm-map-mini" style="height:230px;border:1px solid rgba(27,26,24,0.14)"></div>
+        <sc-if value="{{ hasCoords }}" hint-placeholder-val="{{ true }}">
+          <div id="hm-map-mini" style="height:230px;border:1px solid rgba(27,26,24,0.14)"></div>
+        </sc-if>
+        <sc-if value="{{ noCoords }}">
+          <div style="height:230px;border:1px dashed rgba(27,26,24,0.28);background:#F8F6F1;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:#8A7F6E;line-height:1.8">Œuvre non localisée<br>coordonnées à établir</span>
+          </div>
+        </sc-if>
         <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
-          <span onClick="{{ goMapToWork }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:12px 20px;font-size:13px;display:inline-block" style-hover="background:#8A6538">Voir sur la carte</span>
+          <sc-if value="{{ hasCoords }}" hint-placeholder-val="{{ true }}">
+            <span onClick="{{ goMapToWork }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:12px 20px;font-size:13px;display:inline-block" style-hover="background:#8A6538">Voir sur la carte</span>
+          </sc-if>
           <span onClick="{{ openReport }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:12px 20px;font-size:13px;display:inline-block" style-hover="border-color:#8A6538;color:#8A6538">Signaler une information</span>
         </div>
       </div>
@@ -409,17 +421,17 @@
 <div>
   <div style="max-width:1360px;margin:0 auto;padding:56px 24px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:56px;align-items:start">
     <div>
-      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 24px">1931 — 2012</p>
-      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,5.6vw,64px);line-height:1.03;margin:0 0 28px">Henri Murail</h1>
-      <p style="font-family:'EB Garamond',serif;font-size:22px;line-height:1.5;color:#33302B;margin:0 0 24px;max-width:52ch">Sculpteur vendéen, il a travaillé le bronze et la pierre pendant plus de quarante ans, entre commandes publiques et travail d'atelier.</p>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 24px">Œuvres datées de 1971 à 2006 · dates d'état civil à documenter</p>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,5.6vw,64px);line-height:1.03;margin:0 0 28px">Henry Murail</h1>
+      <p style="font-family:'EB Garamond',serif;font-size:22px;line-height:1.5;color:#33302B;margin:0 0 24px;max-width:52ch">Sculpteur vendéen, auteur de monuments publics, de portraits et d'un ensemble important d'œuvres religieuses en Vendée, en Loire-Atlantique et dans les Deux-Sèvres.</p>
       <p style="font-size:16px;line-height:1.7;color:#5C574E;margin:0 0 18px;max-width:62ch;text-wrap:pretty">Son œuvre la plus connue, La Baigneuse, est inaugurée en décembre 1999 au bout de l'esplanade de la Mer à Saint-Jean-de-Monts, face à l'océan. Quatre ans plus tôt, en 1995, son monument en bronze au maréchal Leclerc est érigé à Nantes, square Amiral-Halgan, près de l'Hôtel de Ville.</p>
-      <p style="font-size:16px;line-height:1.7;color:#5C574E;margin:0;max-width:62ch;text-wrap:pretty">Le reste du corpus est aujourd'hui dispersé : places de bourgs, jardins publics, écoles, collections privées et familiales. Cette page, comme le recensement lui-même, se complètera au fil des découvertes.</p>
+      <p style="font-size:16px;line-height:1.7;color:#5C574E;margin:0;max-width:62ch;text-wrap:pretty">Le reste du corpus documenté se partage entre églises et chapelles, bâtiments publics, monuments commémoratifs et sites privés. Des sources locales évoquent seize sculptures monumentales, un chiffre supérieur à ce que les bases en ligne permettent aujourd'hui de retrouver : le recensement se complètera au fil des recherches en archives.</p>
     </div>
     <figure style="margin:0">
       <div style="aspect-ratio:3/4;overflow:hidden;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);border:1px solid rgba(27,26,24,0.1)">
-        <img src="uploads/photos-1787210150761-78vo.jpg" alt="Portrait de Henri Murail" style="width:100%;height:100%;object-fit:cover;display:block">
+        <img src="uploads/Henry_Murail_2006.jpg" alt="Portrait de Henry Murail" style="width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block">
       </div>
-      <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E;padding-top:10px">Henri Murail, sculpteur vendéen (1931-2012)</figcaption>
+      <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E;padding-top:10px">Henry Murail lors de l’inauguration du buste de Marianne, Challans, 2006 — Wikimedia Commons, CC BY-SA 4.0</figcaption>
     </figure>
   </div>
 
@@ -509,7 +521,7 @@
 <div style="display:flex;align-items:stretch;flex-wrap:wrap;min-height:100vh">
   <aside style="background:#1B1A18;color:#D8D3C8;padding:26px 22px;flex:1 1 260px;max-width:260px;display:flex;flex-direction:column;gap:28px">
     <div>
-      <div style="font-family:'EB Garamond',serif;font-size:19px;color:#F2EFE8">Henri Murail</div>
+      <div style="font-family:'EB Garamond',serif;font-size:19px;color:#F2EFE8">Henry Murail</div>
       <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#B98B52;margin-top:5px">Administration</div>
     </div>
     <nav style="display:flex;flex-direction:column;gap:2px">
@@ -664,11 +676,15 @@
                 <label style="display:block">
                   <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Type</span>
                   <select value="{{ form.type }}" data-field="type" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
-                    <option value="Monument public">Monument public</option>
+                    <option value="Statue monumentale">Statue monumentale</option>
+                    <option value="Statue religieuse">Statue religieuse</option>
+                    <option value="Monument commémoratif">Monument commémoratif</option>
                     <option value="Statue">Statue</option>
-                    <option value="Bas-relief">Bas-relief</option>
                     <option value="Buste">Buste</option>
-                    <option value="Étude d'atelier">Étude d'atelier</option>
+                    <option value="Médaillon">Médaillon</option>
+                    <option value="Bas-relief">Bas-relief</option>
+                    <option value="Ensemble religieux">Ensemble religieux</option>
+                    <option value="Reproduction">Reproduction</option>
                   </select>
                 </label>
                 <label style="display:block">
@@ -677,9 +693,10 @@
                     <option value="Bronze">Bronze</option>
                     <option value="Pierre">Pierre</option>
                     <option value="Granit">Granit</option>
+                    <option value="Bois">Bois</option>
                     <option value="Terre cuite">Terre cuite</option>
                     <option value="Plâtre">Plâtre</option>
-                    <option value="Inconnu">Inconnu</option>
+                    <option value="Non documenté">Non documenté</option>
                   </select>
                 </label>
                 <label style="display:block">
@@ -756,6 +773,10 @@
                   <input value="{{ form.lng }}" data-field="lng" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-family:'IBM Plex Mono',monospace;font-size:13.5px;outline:none" style-focus="border-color:#8A6538">
                 </label>
               </div>
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Accès du public</span>
+                <input value="{{ form.acces }}" data-field="acces" onChange="{{ onField }}" placeholder="Public / extérieur" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+              </label>
               <label style="display:block">
                 <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Statut de localisation</span>
                 <select value="{{ form.loc }}" data-field="loc" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
@@ -943,9 +964,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
 const PH = {
   baigneuse: "uploads/photos-1787210150744-ag0t.jpg",
-  portrait: "uploads/photos-1787210150761-78vo.jpg",
-  etude1: "uploads/photos-1787210150748-lrzw.jpg",
-  etude2: "uploads/photos-1787210150750-7nuj.jpg"
+  leclerc: "uploads/photos-1787210150761-78vo.jpg"
 };
 
 const STATUTS = {
@@ -963,81 +982,167 @@ const LOCS = {
 const EMPTY_WORK = { id: null, nom: "Aucune sculpture", commune: "—", dept: "—", annee: 0, periode: "—", type: "—", materiau: "—", dimensions: "—", lat: 46.67, lng: -1.43, lieu: "—", statut: "brouillon", loc: "absente", maj: "—", commanditaire: null, installation: null, photos: [], description: "Le recensement ne contient aucune fiche pour le moment.", histoire: "—", anecdote: null, sources: [], gaps: [] };
 
 const DATA = [
-  { id: "baigneuse", nom: "La Baigneuse", commune: "Saint-Jean-de-Monts", dept: "Vendée (85)", annee: 1999, periode: "Années 1990", type: "Monument public", materiau: "Bronze", dimensions: "H 230 cm environ (à mesurer)", lat: 46.7930, lng: -2.0730, lieu: "Esplanade de la Mer", statut: "publie", loc: "precise", maj: "12 mars 2026", commanditaire: "Commune de Saint-Jean-de-Monts", installation: "décembre 1999",
-    photos: [ { id: "p1", src: PH.baigneuse, caption: "Vue de dos face à l'océan, mars 2011 — photo Michel Arnaud" }, { id: "p2", src: null, caption: "Vue de face — photographie à fournir" }, { id: "p3", src: null, caption: "Détail du bassin — photographie à fournir" } ],
-    description: "Statue monumentale en bronze représentant une figure féminine assise au bord d'un bassin, installée au bout de l'esplanade de la Mer, face à l'océan.",
-    histoire: "Inaugurée en décembre 1999 au bout de l'esplanade de la Mer, face à l'océan. C'est l'œuvre la plus célèbre et la plus emblématique de l'artiste ; elle est devenue un repère de la station et figure sur de nombreuses cartes postales.",
-    anecdote: "La famille conserve plusieurs études préparatoires de la pose assise, dont deux bronzes d'atelier de dimensions réduites.",
-    sources: ["Archives municipales de Saint-Jean-de-Monts — dossier d'inauguration, décembre 1999", "Photographie Michel Arnaud, mars 2011"],
-    gaps: ["Dimensions exactes de l'œuvre et du socle", "Nom de la fonderie", "Coût et financement de la commande"] },
-  { id: "leclerc", nom: "Monument au Général Leclerc", commune: "Nantes", dept: "Loire-Atlantique (44)", annee: 1995, periode: "Années 1990", type: "Monument public", materiau: "Bronze", dimensions: "H 250 cm environ (à mesurer)", lat: 47.2172, lng: -1.5540, lieu: "Square Amiral-Halgan", statut: "publie", loc: "precise", maj: "9 mars 2026", commanditaire: "Ville de Nantes", installation: "1995",
-    photos: [ { id: "p1", src: null, caption: "Le monument vu depuis le square — photographie à fournir" }, { id: "p2", src: null, caption: "Détail du socle et de l'inscription — à fournir" } ],
-    description: "Statue en bronze du maréchal Leclerc, érigée dans le square Amiral-Halgan, près de l'Hôtel de Ville de Nantes.",
-    histoire: "Le monument est érigé en 1995. Il représente le maréchal en tenue de campagne, appuyé sur une canne, sur un socle de granit rose.",
+  { id: "baigneuse", nom: "La Baigneuse", commune: "Saint-Jean-de-Monts", dept: "Vendée (85)", annee: 1999, periode: "Années 1990", type: "Statue monumentale", materiau: "Bronze", dimensions: "Non documentées", lat: 46.793, lng: -2.073, lieu: "Esplanade de la Mer, dans l'axe de l'avenue de la Mer", acces: "Public / extérieur", statut: "publie", loc: "precise", maj: "21 août 2026", commanditaire: null, installation: "décembre 1999",
+    photos: [ { id: "p1", src: PH.baigneuse, caption: "Vue de dos face à l'océan, mars 2011 — photo Michel Arnaud" } ],
+    description: "Statue monumentale en bronze installée au bout de l'esplanade de la Mer, dans l'axe de l'avenue de la Mer, face à l'océan.",
+    histoire: "Inaugurée en décembre 1999. C'est l'œuvre la plus connue du sculpteur et un repère du front de mer de Saint-Jean-de-Monts.",
     anecdote: null,
-    sources: ["Ville de Nantes — patrimoine statuaire, square Amiral-Halgan"],
-    gaps: ["Date précise de l'inauguration", "Contexte de la commande municipale"] },
-  { id: "etude-assise", nom: "Femme accroupie (étude)", commune: "Saint-Jean-de-Monts", dept: "Vendée (85)", annee: 1996, periode: "Années 1990", type: "Étude d'atelier", materiau: "Bronze", dimensions: "H 42 cm", lat: 46.7885, lng: -2.0625, lieu: "Collection familiale", statut: "verifier", loc: "approx", maj: "2 mars 2026", commanditaire: null, installation: null,
-    photos: [ { id: "p1", src: PH.etude1, caption: "Bronze d'atelier, patine brune" } ],
-    description: "Étude en bronze d'une figure féminine accroupie, liée au travail préparatoire de La Baigneuse.",
-    histoire: "Attribution et datation à confirmer avec la famille. La pose et le traitement de la patine rapprochent cette étude du chantier de La Baigneuse.",
-    anecdote: "Conservée par la famille, cette étude est restée dans l'atelier jusqu'en 2012.",
-    sources: ["Photographie d'atelier, archives familiales"],
-    gaps: ["Année exacte", "Existence d'un tirage numéroté", "Emplacement actuel précis"] },
-  { id: "etude-allongee", nom: "Figure allongée (étude sur socle)", commune: "Non renseignée", dept: "Non renseigné", annee: 1998, periode: "Années 1990", type: "Étude d'atelier", materiau: "Bronze", dimensions: "H 28 cm, socle granit", lat: 46.6700, lng: -1.4300, lieu: "Collection privée", statut: "verifier", loc: "approx", maj: "28 février 2026", commanditaire: null, installation: null,
-    photos: [ { id: "p1", src: PH.etude2, caption: "Bronze sur socle de granit, collection privée" } ],
-    description: "Petit bronze d'une figure féminine allongée, présenté sur un socle de granit poli.",
-    histoire: "Localisation approximative : l'œuvre est signalée en Vendée sans commune confirmée. Le positionnement sur la carte reste indicatif.",
-    anecdote: null, sources: ["Signalement d'un collectionneur, février 2026"],
-    gaps: ["Commune et détenteur actuels", "Année", "Provenance"] },
-  { id: "monument-marins", nom: "Monument aux marins disparus", commune: "Saint-Gilles-Croix-de-Vie", dept: "Vendée (85)", annee: 1987, periode: "Années 1980", type: "Monument public", materiau: "Pierre", dimensions: "À mesurer", lat: 46.6960, lng: -1.9450, lieu: "Front de mer", statut: "verifier", loc: "approx", maj: "24 février 2026", commanditaire: null, installation: null,
+    sources: ["Pays de Saint-Jean-de-Monts — plage de la Baigneuse : https://paysdesaintjeandemonts.fr/saint-jean-de-monts/plages/plage-de-la-baigneuse/", "Photographie Michel Arnaud, mars 2011"],
+    gaps: ["Dimensions de l'œuvre et du socle", "Nom de la fonderie", "Commanditaire et financement de la commande"] },
+  { id: "la-source", nom: "La Source", commune: "Les Herbiers", dept: "Vendée (85)", annee: 1994, periode: "Années 1990", type: "Statue monumentale", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8703, lng: -1.0139, lieu: "Grande-Rue", acces: "Public / extérieur", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Œuvre signalée par un habitant : ensemble sculpté en pierre dédié aux marins disparus en mer.",
-    histoire: "Fiche ouverte sur signalement. L'attribution à Henri Murail doit être vérifiée auprès de la commune avant publication.",
-    anecdote: null, sources: ["Signalement habitant, février 2026 — à vérifier"],
-    gaps: ["Attribution à confirmer", "Photographie", "Année et matériau exacts", "Coordonnées GPS précises"] },
-  { id: "buste-notable", nom: "Buste d'un notable local", commune: "La Roche-sur-Yon", dept: "Vendée (85)", annee: 1979, periode: "Années 1970", type: "Buste", materiau: "Bronze", dimensions: "H 55 cm", lat: 46.6705, lng: -1.4265, lieu: "Lieu à préciser", statut: "brouillon", loc: "absente", maj: "18 février 2026", commanditaire: null, installation: null,
+    description: "Statue monumentale située Grande-Rue, aux Herbiers.",
+    histoire: "Mentionnée dans la liste des œuvres de Henry Murail, avec une localisation en Grande-Rue. L'emplacement exact reste à relever sur place.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Coordonnées GPS à relever", "Matériau", "Dimensions", "Photographie"] },
+  { id: "adagio", nom: "Adagio", commune: "Challans", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Statue monumentale", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8447, lng: -1.8756, lieu: "Devant l'entrée du Centre hospitalier Loire Vendée Océan, boulevard Guérin", acces: "Public / site hospitalier", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Buste en bronze mentionné dans les papiers de l'atelier, non localisé à ce jour.",
-    histoire: "Mention manuscrite dans un carnet de commandes de l'atelier. Ni le modèle ni l'emplacement actuel ne sont identifiés.",
-    anecdote: null, sources: ["Carnet de commandes de l'atelier, archives familiales"],
-    gaps: ["Identité du modèle", "Emplacement actuel", "Photographie"] },
-  { id: "relief-ecole", nom: "Bas-relief d'école", commune: "Challans", dept: "Vendée (85)", annee: 1984, periode: "Années 1980", type: "Bas-relief", materiau: "Pierre", dimensions: "180 × 90 cm environ", lat: 46.8450, lng: -1.8760, lieu: "Groupe scolaire, adresse à préciser", statut: "verifier", loc: "approx", maj: "14 février 2026", commanditaire: null, installation: null,
+    description: "Statue monumentale installée devant l'entrée du Centre hospitalier Loire Vendée Océan.",
+    histoire: "La Maison de l'Histoire de Challans et la Ville de Challans confirment toutes deux qu'il s'agit d'une œuvre de Henry Murail. L'adresse officielle de l'hôpital est boulevard Guérin.",
+    anecdote: null,
+    sources: ["Challans — Maison de l'Histoire : https://challansmaisondelhistoire.fr/challans-la-disparition-du-terminus/", "Ville de Challans — patrimoine : https://www.challans.fr/ma-ville/le-territoire/patrimoine/lespace-jan-et-joel-martel/", "Centre hospitalier Loire Vendée Océan : https://www.ch-lvo.fr/contact/"],
+    gaps: ["Année de réalisation", "Matériau", "Coordonnées GPS à relever", "Photographie"] },
+  { id: "marianne", nom: "Marianne", commune: "Challans", dept: "Vendée (85)", annee: 2006, periode: "Années 2000", type: "Buste", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8447, lng: -1.8756, lieu: "Hôtel de Ville, salle des mariages", acces: "Bâtiment public / accès intérieur", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: "Commune de Challans", installation: null,
     photos: [],
-    description: "Bas-relief en pierre intégré à la façade d'un groupe scolaire.",
-    histoire: "Signalé par un ancien élève. L'établissement exact reste à identifier parmi les écoles construites dans les années 1980.",
-    anecdote: null, sources: ["Témoignage recueilli en 2026"],
-    gaps: ["Établissement exact", "Photographie", "Existence après travaux"] },
-  { id: "fontaine-bourg", nom: "Fontaine du bourg", commune: "Noirmoutier-en-l'Île", dept: "Vendée (85)", annee: 1991, periode: "Années 1990", type: "Monument public", materiau: "Granit", dimensions: "À mesurer", lat: 46.9985, lng: -2.2570, lieu: "Place du bourg", statut: "brouillon", loc: "approx", maj: "8 février 2026", commanditaire: null, installation: null,
+    description: "Buste de Marianne conservé dans la salle des mariages de l'Hôtel de Ville de Challans.",
+    histoire: "La commune a passé commande du buste à Henry Murail. Wikimedia Commons documente une photographie du sculpteur lors de l'inauguration en 2006.",
+    anecdote: null,
+    sources: ["Ville de Challans : https://www.challans.fr/", "Wikimedia Commons — Henry Murail 2006 (CC BY-SA 4.0) : https://commons.wikimedia.org/wiki/File:Henry_Murail_2006.jpg"],
+    gaps: ["Matériau", "Dimensions", "Photographie", "Conditions de visite de la salle des mariages"] },
+  { id: "buste-roux", nom: "Buste de Louis-Claude Roux", commune: "Challans", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Buste", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8447, lng: -1.8756, lieu: "Salle Louis-Claude-Roux", acces: "Bâtiment public / accès intérieur", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Ensemble sculpté associé à une fontaine, attribution en cours de vérification.",
-    histoire: "Fiche ouverte à la suite d'une conversation avec les services techniques de la commune.",
-    anecdote: null, sources: [],
-    gaps: ["Attribution", "Année", "Photographie", "Sources documentaires"] },
-  { id: "figure-jardin", nom: "Figure de jardin", commune: "Les Sables-d'Olonne", dept: "Vendée (85)", annee: 1972, periode: "Années 1970", type: "Statue", materiau: "Pierre", dimensions: "H 120 cm environ", lat: 46.4970, lng: -1.7830, lieu: "Jardin privé", statut: "verifier", loc: "approx", maj: "3 février 2026", commanditaire: null, installation: null,
+    description: "Buste conservé dans la salle Louis-Claude-Roux à Challans.",
+    histoire: "Répertorié dans la liste des œuvres de Henry Murail à Challans. L'emplacement précis dans la salle et les conditions d'accès restent à confirmer.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Année", "Matériau", "Identité précise du modèle", "Photographie"] },
+  { id: "ceres", nom: "Cérès", commune: "La Roche-sur-Yon", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Statue", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.6705, lng: -1.4265, lieu: "Crédit Agricole", acces: "Site privé / accès à vérifier", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Statue de pierre dans un jardin privé, signalée par les propriétaires actuels.",
-    histoire: "Achetée par la famille précédente directement à l'atelier, selon les propriétaires. Facture non retrouvée.",
-    anecdote: null, sources: ["Témoignage des propriétaires, 2026"],
-    gaps: ["Année exacte", "Photographie", "Accord de publication des coordonnées"] },
-  { id: "stele-memoire", nom: "Stèle commémorative", commune: "Fontenay-le-Comte", dept: "Vendée (85)", annee: 1968, periode: "Premières œuvres", type: "Monument public", materiau: "Pierre", dimensions: "À mesurer", lat: 46.4670, lng: -0.8060, lieu: "Cimetière, secteur à préciser", statut: "brouillon", loc: "absente", maj: "27 janvier 2026", commanditaire: null, installation: null,
+    description: "Statue documentée comme œuvre de Henry Murail, située au Crédit Agricole de La Roche-sur-Yon.",
+    histoire: "Signalée par une source secondaire de recensement. L'emplacement exact et la visibilité actuelle de l'œuvre n'ont pas été vérifiés.",
+    anecdote: null,
+    sources: ["Passion Sculpture (recensement ancien) : https://ad-mary44.over-blog.com/article-henry-murail-sculpteur-vendeen-grand-portraitiste-et-comme-rodin-maillol-et-volti-ne-confond-pas-77309339.html"],
+    gaps: ["Emplacement exact et bâtiment", "Accès au public", "Année", "Matériau", "Photographie"] },
+  { id: "christ-enseignant", nom: "Christ enseignant", commune: "La Roche-sur-Yon", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.6705, lng: -1.4265, lieu: "ICES, 17 boulevard des Belges", acces: "Institution / accès à vérifier", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Stèle sculptée, l'une des premières commandes connues du sculpteur.",
-    histoire: "Datation issue d'une mention dans la correspondance familiale. À confirmer sur place.",
-    anecdote: null, sources: ["Correspondance familiale, archives"],
-    gaps: ["Emplacement précis", "Photographie", "Commanditaire"] },
-  { id: "groupe-enfants", nom: "Groupe d'enfants", commune: "Luçon", dept: "Vendée (85)", annee: 2003, periode: "Dernières années", type: "Statue", materiau: "Bronze", dimensions: "H 140 cm environ", lat: 46.4560, lng: -1.1650, lieu: "Parc municipal", statut: "verifier", loc: "precise", maj: "20 janvier 2026", commanditaire: null, installation: null,
+    description: "Statue religieuse conservée à l'ICES, à La Roche-sur-Yon.",
+    histoire: "La liste des œuvres cite le Christ enseignant à l'ICES. L'adresse de l'établissement est confirmée officiellement ; les conditions d'accès restent à vérifier.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail", "ICES — mentions légales : https://ices.fr/mentions-legales/"],
+    gaps: ["Année", "Matériau", "Emplacement précis dans l'établissement", "Accès au public", "Photographie"] },
+  { id: "leclerc", nom: "Monument au maréchal Leclerc", commune: "Nantes", dept: "Loire-Atlantique (44)", annee: 1995, periode: "Années 1990", type: "Monument commémoratif", materiau: "Bronze", dimensions: "Non documentées", lat: 47.2172, lng: -1.554, lieu: "Square Amiral-Halgan, croisement rue du Moulin / rue de l'Hôtel de Ville", acces: "Public / extérieur", statut: "publie", loc: "precise", maj: "21 août 2026", commanditaire: null, installation: "1995",
+    photos: [ { id: "p1", src: PH.leclerc, caption: "Le monument vu depuis le square, été 2020" } ],
+    description: "Monument commémoratif en bronze érigé square Amiral-Halgan, près de l'Hôtel de Ville de Nantes.",
+    histoire: "e-Monumen documente un bronze fondu par la fonderie Joly en 1995, avec une localisation précise. Le Musée de la Résistance en ligne confirme la signature. Un certificat conservé à Paris Musées indique que la sculpture originale a été tirée à 8 exemplaires.",
+    anecdote: null,
+    sources: ["e-Monumen : https://e-monumen.net/patrimoine-monumental/monument-au-marechal-leclerc-square-amiral-halgan-nantes/", "Musée de la Résistance en ligne : https://museedelaresistanceenligne.org/media9467-Statue-du-gnral-Leclerc-Nantes", "Paris Musées — certificat d'authenticité : https://www.parismuseescollections.paris.fr/fr/musee-jean-moulin/oeuvres/certificat-d-authenticite-du-sculpteur-henry-murail-quant-a-l-une-de-ses"],
+    gaps: ["Dimensions", "Localisation des 7 autres exemplaires", "Date exacte de l'inauguration"] },
+  { id: "heuliez", nom: "Henri Heuliez", commune: "Cerizay", dept: "Deux-Sèvres (79)", annee: null, periode: "Non documentée", type: "Buste", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8214, lng: -0.6606, lieu: "Groupe Heuliez", acces: "Site privé / accès à vérifier", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
     photos: [],
-    description: "Groupe sculpté en bronze installé dans un parc municipal.",
-    histoire: "Parmi les dernières œuvres publiques du sculpteur. La commune confirme la présence de l'œuvre, l'attribution reste à documenter.",
-    anecdote: null, sources: ["Échange avec les services municipaux, janvier 2026"],
-    gaps: ["Attribution formelle", "Photographie", "Date d'installation"] },
-  { id: "torse-atelier", nom: "Torse (plâtre d'atelier)", commune: "Non renseignée", dept: "Non renseigné", annee: 2005, periode: "Dernières années", type: "Étude d'atelier", materiau: "Plâtre", dimensions: "H 64 cm", lat: 46.6300, lng: -1.6200, lieu: "Atelier du sculpteur", statut: "brouillon", loc: "absente", maj: "15 janvier 2026", commanditaire: null, installation: null,
+    description: "Portrait sculpté de Henri Heuliez, signalé au siège du Groupe Heuliez à Cerizay.",
+    histoire: "Mentionné comme œuvre de portrait chez Heuliez par une source secondaire. L'emplacement et l'accès actuels n'ont pas été vérifiés.",
+    anecdote: null,
+    sources: ["Passion Sculpture (recensement ancien) : https://ad-mary44.over-blog.com/article-henry-murail-sculpteur-vendeen-grand-portraitiste-et-comme-rodin-maillol-et-volti-ne-confond-pas-77309339.html"],
+    gaps: ["Emplacement actuel après les évolutions du site", "Année", "Matériau", "Photographie"] },
+  { id: "memorial-union-francaise", nom: "Mémorial des combattants de l'Union française", commune: "Mouilleron-Saint-Germain", dept: "Vendée (85)", annee: 1998, periode: "Années 1990", type: "Monument commémoratif", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.6603, lng: -0.9003, lieu: "À proximité de la colline des Moulins", acces: "Public / extérieur", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: "2 mai 1998",
     photos: [],
-    description: "Plâtre resté dans l'atelier, jamais fondu à notre connaissance.",
-    histoire: "Inventaire d'atelier en cours. Plusieurs plâtres attendent d'être photographiés et mesurés.",
-    anecdote: null, sources: [],
-    gaps: ["Photographie", "Année exacte", "Conservation actuelle"] }
+    description: "Mémorial des combattants de l'Union française, également désigné comme mémorial Jean de Lattre de Tassigny, près de la colline des Moulins.",
+    histoire: "Inauguré le 2 mai 1998. Le musée national Clemenceau-De Lattre indique explicitement qu'il s'agit d'une création de Henry Murail.",
+    anecdote: null,
+    sources: ["Musée national Clemenceau-De Lattre : https://musee-clemenceau-delattre.fr/musees-napoleonien-africain/le-memorial-des-combattants-de-lunion-francaise"],
+    gaps: ["Coordonnées GPS à relever", "Matériau", "Dimensions", "Commanditaire"] },
+  { id: "sairigne", nom: "Monument au colonel Gabriel de Sairigné", commune: "Moutiers-les-Mauxfaits", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Monument commémoratif", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.5089, lng: -1.4256, lieu: "Commune de Moutiers-les-Mauxfaits, adresse à préciser", acces: "Public / extérieur", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Monument commémoratif dédié au colonel Gabriel de Sairigné.",
+    histoire: "Répertorié dans la liste des œuvres du sculpteur. L'adresse exacte reste à préciser sur le terrain.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Adresse exacte", "Coordonnées GPS à relever", "Année", "Matériau", "Photographie"] },
+  { id: "christ-en-croix", nom: "Christ en croix", commune: "Pontchâteau", dept: "Loire-Atlantique (44)", annee: 1988, periode: "Années 1980", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: 47.4372, lng: -2.0894, lieu: "Chapelle Notre-Dame-du-Rosaire, calvaire de Pontchâteau", acces: "Religieux / accès à confirmer", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: "1988 — déplacé fin 2021 à Pontchâteau",
+    photos: [],
+    description: "Christ en croix conservé à la chapelle Notre-Dame-du-Rosaire, sur le site du calvaire de Pontchâteau.",
+    histoire: "Réalisé en 1988 pour la communauté des Frères de la Groulais à Blain, puis déplacé fin 2021 à Pontchâteau.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Matériau", "Dimensions", "Horaires d'ouverture de la chapelle", "Photographie"] },
+  { id: "christ-ressuscite", nom: "Christ ressuscité", commune: "Thouaré-sur-Loire", dept: "Loire-Atlantique (44)", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: 47.2686, lng: -1.4364, lieu: "La Hilière, cimetière communautaire de la Congrégation des Frères de Saint-Gabriel", acces: "Ensemble religieux / accès à confirmer", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Christ ressuscité situé au cimetière communautaire des Frères de Saint-Gabriel, à La Hilière.",
+    histoire: "Localisé au cimetière communautaire de la congrégation. Les conditions d'accès au site restent à confirmer.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Année", "Matériau", "Conditions d'accès", "Coordonnées GPS à relever", "Photographie"] },
+  { id: "abbe-tenebre", nom: "L'Abbé Ténèbre", commune: "Saint-Étienne-du-Bois", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8261, lng: -1.5511, lieu: "Chapelle de la Tulévrière / Notre-Dame-des-Martyrs-du-Bas-Poitou", acces: "Religieux / accès à confirmer", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Statue de l'abbé Ténèbre, à la chapelle de la Tulévrière, dite Notre-Dame-des-Martyrs-du-Bas-Poitou.",
+    histoire: "Un document patrimonial consacré aux lieux des guerres de Vendée mentionne explicitement la statue de l'abbé Ténèbre par Henry Murail.",
+    anecdote: null,
+    sources: ["LVHC85 — document patrimonial : https://www.lvhc85.com/_files/ugd/8a3e02_c129a581f2f347a88cd7aed7f7a59fff.pdf"],
+    gaps: ["Année", "Matériau", "Coordonnées GPS à relever", "Photographie"] },
+  { id: "medaillon-henry-simon", nom: "Médaillon Henry Simon", commune: "Saint-Hilaire-de-Riez", dept: "Vendée (85)", annee: 1991, periode: "Années 1990", type: "Médaillon", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.7186, lng: -1.9481, lieu: "Façade de l'Office de tourisme, Sion", acces: "Public / extérieur", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Médaillon en hommage au peintre Henry Simon, apposé sur la façade de l'Office de tourisme de Sion.",
+    histoire: "Répertorié comme médaillon Henry Simon, daté de 1991, sur la façade de l'office de tourisme de Sion.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Matériau", "Dimensions", "Coordonnées GPS à relever", "Photographie"] },
+  { id: "saint-jacques-bernerie", nom: "Saint Jacques", commune: "La Bernerie-en-Retz", dept: "Loire-Atlantique (44)", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Pierre", dimensions: "Non documentées", lat: 47.0817, lng: -2.0361, lieu: "Entrée de la résidence Port Saint-Jacques", acces: "Extérieur / au pied d'une résidence privée", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Statue de saint Jacques en pèlerin, à l'entrée de la résidence Port Saint-Jacques.",
+    histoire: "Un bulletin jacquaire corrige une attribution antérieure à Jean Fréour et identifie Henry Murail comme auteur. Une planche iconographique situe la statue à l'entrée de Port Saint-Jacques.",
+    anecdote: null,
+    sources: ["Compostelle Bretagne — Ar Jakes 63 : https://www.compostelle-bretagne.fr/system/files/media/publications/Ar-Jakes-63-juin-12.pdf", "Compostelle Bretagne — planche iconographique : https://www.editions-label-ln.com/wp-content/uploads/2013/07/plancheA1-A24.pdf"],
+    gaps: ["Année", "Dimensions", "Coordonnées GPS à relever", "Photographie récente"] },
+  { id: "baigneuse-reproduction", nom: "La Baigneuse — petite reproduction", commune: "Challans", dept: "Vendée (85)", annee: null, periode: "Non documentée", type: "Reproduction", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8447, lng: -1.8756, lieu: "Résidence Henry Murail / Foyer d'accueil médicalisé, 46 rue Maryse Bastié", acces: "Site médico-social / accès encadré", statut: "publie", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Petite reproduction de La Baigneuse, au centre de la place du foyer d'accueil médicalisé qui porte le nom du sculpteur.",
+    histoire: "Le site officiel de l'EPSMS du Pays de Challans indique qu'au centre de la place du FAM se trouve une petite reproduction de La Baigneuse. L'établissement porte le nom de Résidence Henry Murail.",
+    anecdote: null,
+    sources: ["EPSMS du Pays de Challans : https://www.epsmsdupaysdechallans.fr/presentation-generale/", "Ville de Challans — Résidence Henry Murail : https://www.challans.fr/fiche-annuaire/residence-henry-murail/"],
+    gaps: ["Année de la reproduction", "Matériau", "Dimensions", "Modalités de visite", "Photographie"] },
+  { id: "creche-challans", nom: "Crèche monumentale de Noël", commune: "Challans", dept: "Vendée (85)", annee: 1971, periode: "Années 1970", type: "Ensemble religieux", materiau: "Non documenté", dimensions: "Non documentées", lat: 46.8447, lng: -1.8756, lieu: "Église Notre-Dame", acces: "Religieux / événementiel", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Participation aux personnages et aux tableaux de la crèche monumentale de Noël de l'église Notre-Dame.",
+    histoire: "Participation de Henry Murail à la confection des personnages et des tableaux entre 1971 et 1976. Il s'agit d'une œuvre collaborative, présentée de façon saisonnière.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Part exacte revenant à Henry Murail", "Éléments encore conservés", "Périodes de présentation", "Photographie"] },
+  { id: "autel-sainte-marie", nom: "Autel et Vierge du tabernacle", commune: "Pornic — Sainte-Marie-sur-Mer", dept: "Loire-Atlantique (44)", annee: null, periode: "Non documentée", type: "Ensemble religieux", materiau: "Non documenté", dimensions: "Non documentées", lat: 47.1075, lng: -2.1272, lieu: "Église de Sainte-Marie-sur-Mer", acces: "Religieux / accès public", statut: "verifier", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Autel et Vierge du tabernacle de l'église de Sainte-Marie-sur-Mer, réalisés en collaboration avec Marcel Godelaine.",
+    histoire: "Réalisés avec Marcel Godelaine pendant la période d'apprentissage du sculpteur. L'œuvre est attribuée comme collaborative.",
+    anecdote: null,
+    sources: ["Wikipédia — Henry Murail : https://fr.wikipedia.org/wiki/Henry_Murail"],
+    gaps: ["Année", "Part respective des deux sculpteurs", "Matériau", "Photographie"] },
+  { id: "copie-saint-jean-baptiste", nom: "Saint Jean-Baptiste — copie d'après Poligny", commune: "Non renseignée", dept: "Non renseigné", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: null, lng: null, lieu: "Lieu d'exposition à vérifier", acces: "Non déterminé", statut: "brouillon", loc: "absente", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Copie d'une statue de Poligny (Jura) signalée comme réalisée par Henry Murail.",
+    histoire: "Piste de recherche à priorité haute. Une source ancienne signale cette copie, mais sa destination actuelle n'est pas établie.",
+    anecdote: null,
+    sources: ["Passion Sculpture (recensement ancien) : https://ad-mary44.over-blog.com/article-henry-murail-sculpteur-vendeen-grand-portraitiste-et-comme-rodin-maillol-et-volti-ne-confond-pas-77309339.html"],
+    gaps: ["Existence à confirmer", "Lieu de conservation actuel", "Année", "Commanditaire"] },
+  { id: "copie-saint-jacques-poligny", nom: "Saint Jacques — copie d'après Poligny", commune: "Non renseignée", dept: "Non renseigné", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: null, lng: null, lieu: "Lieu d'exposition à vérifier", acces: "Non déterminé", statut: "brouillon", loc: "absente", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Copie d'une statue de Poligny (Jura), historiquement évoquée en lien avec le Metropolitan Museum.",
+    histoire: "Piste de recherche à priorité haute. La présence actuelle et la collection de rattachement restent à vérifier.",
+    anecdote: null,
+    sources: ["Passion Sculpture (recensement ancien) : https://ad-mary44.over-blog.com/article-henry-murail-sculpteur-vendeen-grand-portraitiste-et-comme-rodin-maillol-et-volti-ne-confond-pas-77309339.html"],
+    gaps: ["Existence à confirmer", "Collection de rattachement", "Lieu actuel", "Année"] },
+  { id: "copie-thomas-de-plaine", nom: "Thomas de Plaine — copie d'après Poligny", commune: "Non renseignée", dept: "Non renseigné", annee: null, periode: "Non documentée", type: "Statue religieuse", materiau: "Non documenté", dimensions: "Non documentées", lat: null, lng: null, lieu: "Lieu d'exposition à vérifier", acces: "Non déterminé", statut: "brouillon", loc: "absente", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Copie d'une statue de Poligny (Jura), historiquement évoquée en lien avec le Louvre.",
+    histoire: "Piste de recherche à priorité haute. La présence actuelle et la collection de rattachement restent à vérifier.",
+    anecdote: null,
+    sources: ["Passion Sculpture (recensement ancien) : https://ad-mary44.over-blog.com/article-henry-murail-sculpteur-vendeen-grand-portraitiste-et-comme-rodin-maillol-et-volti-ne-confond-pas-77309339.html"],
+    gaps: ["Existence à confirmer", "Collection de rattachement", "Lieu actuel", "Année"] },
+  { id: "bas-reliefs-vertou", nom: "Bas-reliefs en bois de l'Hôtel de la Lande Saint-Martin", commune: "Vertou", dept: "Loire-Atlantique (44)", annee: null, periode: "Non documentée", type: "Bas-relief", materiau: "Bois", dimensions: "Non documentées", lat: 47.1697, lng: -1.47, lieu: "Hôtel de la Lande Saint-Martin", acces: "Non déterminé", statut: "brouillon", loc: "approx", maj: "21 août 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Grands bas-reliefs en bois mentionnés dans une notice biographique du sculpteur.",
+    histoire: "Piste de recherche à priorité moyenne. L'existence est mentionnée, mais la conservation et l'accès actuels n'ont pas été vérifiés.",
+    anecdote: null,
+    sources: ["Immobilière vendéenne — notice biographique : https://www.immobiliere-vendeenne.fr/henri-murail-un-sculpteur-emblematique-de-saint-jean-de-monts/"],
+    gaps: ["Existence et état de conservation", "Emplacement actuel", "Année", "Dimensions", "Photographie"] },
 ];
 
 class Component extends DCLogic {
@@ -1066,7 +1171,10 @@ class Component extends DCLogic {
     if (s.fDept.indexOf("Tous") !== 0 && w.dept !== s.fDept) return false;
     if (s.fMateriau.indexOf("Tous") !== 0 && w.materiau !== s.fMateriau) return false;
     if (s.fType.indexOf("Tous") !== 0 && w.type !== s.fType) return false;
-    if (s.fDecade.indexOf("Toutes") !== 0 && String(Math.floor(w.annee / 10) * 10) !== s.fDecade.replace(/\D/g, "")) return false;
+    if (s.fDecade.indexOf("Toutes") !== 0) {
+      if (!w.annee) return false;
+      if (String(Math.floor(w.annee / 10) * 10) !== s.fDecade.replace(/\D/g, "")) return false;
+    }
     if (s.fStatut.indexOf("Tous") !== 0) {
       const key = Object.keys(STATUTS).find(k => STATUTS[k].label === s.fStatut);
       if (w.statut !== key) return false;
@@ -1099,8 +1207,8 @@ class Component extends DCLogic {
   openForm(id) {
     const w = this.state.works.find(x => x.id === id);
     const f = w
-      ? { id: w.id, nom: w.nom, description: w.description, annee: String(w.annee), periode: w.periode, type: w.type, materiau: w.materiau, dimensions: w.dimensions, lieu: w.lieu, commune: w.commune, dept: w.dept, loc: w.loc || "absente", lat: String(w.lat), lng: String(w.lng), histoire: w.histoire, commanditaire: w.commanditaire || "", installation: w.installation || "", restauration: "", sources: (w.sources || []).join("\n"), notes: "", statut: w.statut, photos: (w.photos || []).map(p => Object.assign({}, p)) }
-      : { id: null, nom: "", description: "", annee: "", periode: "", type: "Monument public", materiau: "Bronze", dimensions: "", lieu: "", commune: "", dept: "Vendée (85)", loc: "approx", lat: "46.6700", lng: "-1.4300", histoire: "", commanditaire: "", installation: "", restauration: "", sources: "", notes: "", statut: "brouillon", photos: [] };
+      ? { id: w.id, nom: w.nom, description: w.description, annee: String(w.annee), periode: w.periode, type: w.type, materiau: w.materiau, dimensions: w.dimensions, lieu: w.lieu, acces: w.acces || "", commune: w.commune, dept: w.dept, loc: w.loc || "absente", lat: w.lat == null ? "" : String(w.lat), lng: w.lng == null ? "" : String(w.lng), histoire: w.histoire, commanditaire: w.commanditaire || "", installation: w.installation || "", restauration: "", sources: (w.sources || []).join("\n"), notes: "", statut: w.statut, photos: (w.photos || []).map(p => Object.assign({}, p)) }
+      : { id: null, nom: "", description: "", annee: "", periode: "", type: "Statue monumentale", materiau: "Non documenté", dimensions: "", lieu: "", acces: "", commune: "", dept: "Vendée (85)", loc: "approx", lat: "46.6700", lng: "-1.4300", histoire: "", commanditaire: "", installation: "", restauration: "", sources: "", notes: "", statut: "brouillon", photos: [] };
     this.setState({ route: "admin-edit", form: f, saved: false, nomError: false });
   }
 
@@ -1149,14 +1257,15 @@ class Component extends DCLogic {
     const f = this.state.form;
     if (!f.nom.trim()) { this.setState({ nomError: true, saved: false }); return; }
     this.setState(s => {
-      const rec = { id: f.id || "w" + Date.now(), nom: f.nom, commune: f.commune || "Non renseignée", dept: f.dept, loc: f.loc, annee: parseInt(f.annee, 10) || 0, periode: f.periode, type: f.type, materiau: f.materiau, dimensions: f.dimensions, lat: parseFloat(f.lat) || 46.67, lng: parseFloat(f.lng) || -1.43, lieu: f.lieu, statut: f.statut, maj: "aujourd'hui", commanditaire: f.commanditaire, installation: f.installation, photos: f.photos, description: f.description, histoire: f.histoire, anecdote: null, sources: f.sources.split("\n").filter(Boolean), gaps: [] };
+      const prev = s.works.find(w => w.id === f.id);
+      const rec = { id: f.id || "w" + Date.now(), nom: f.nom, commune: f.commune || "Non renseignée", dept: f.dept, loc: f.loc, annee: parseInt(f.annee, 10) || 0, periode: f.periode, type: f.type, materiau: f.materiau, dimensions: f.dimensions, lat: String(f.lat).trim() === "" ? null : (isNaN(parseFloat(f.lat)) ? null : parseFloat(f.lat)), lng: String(f.lng).trim() === "" ? null : (isNaN(parseFloat(f.lng)) ? null : parseFloat(f.lng)), lieu: f.lieu, acces: f.acces, statut: f.statut, maj: "aujourd'hui", commanditaire: f.commanditaire, installation: f.installation, photos: f.photos, description: f.description, histoire: f.histoire, anecdote: prev ? prev.anecdote : null, sources: f.sources.split("\n").filter(Boolean), gaps: prev ? prev.gaps : [] };
       const works = f.id ? s.works.map(w => w.id === f.id ? Object.assign({}, w, rec) : w) : [rec].concat(s.works);
       return { works: works, saved: true, form: Object.assign({}, f, { id: rec.id }) };
     });
   };
 
   flyTo(w) {
-    if (this._main) this._main.flyTo([w.lat, w.lng], 13, { duration: 0.8 });
+    if (this._main && w.lat != null && w.lng != null) this._main.flyTo([w.lat, w.lng], 13, { duration: 0.8 });
   }
 
   pin(w, sel) {
@@ -1190,7 +1299,7 @@ class Component extends DCLogic {
         this.tiles(this._main);
         this._layer = null;
       }
-      const list = this.visible().filter(w => this.matches(w));
+      const list = this.visible().filter(w => this.matches(w) && w.lat != null && w.lng != null);
       if (this._layer) this._main.removeLayer(this._layer);
       let group;
       try { group = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, iconCreateFunction: c => L.divIcon({ className: "hm-cluster", iconSize: [32, 32], html: '<div style="width:32px;height:32px;border-radius:50%;background:#1B1A18;color:#F2EFE8;display:flex;align-items:center;justify-content:center;font-family:IBM Plex Mono,monospace;font-size:12px">' + c.getChildCount() + '</div>' }) }); }
@@ -1206,7 +1315,7 @@ class Component extends DCLogic {
 
     const miniEl = document.getElementById("hm-map-mini");
     const w = this.currentWork();
-    if (miniEl && s.route === "work" && w) {
+    if (miniEl && s.route === "work" && w && w.lat != null && w.lng != null) {
       if (this._mini && this._miniEl !== miniEl) { this._mini.remove(); this._mini = null; }
       if (!this._mini) {
         this._miniEl = miniEl;
@@ -1253,7 +1362,7 @@ class Component extends DCLogic {
     const hero = photos[heroIdx];
     const years = works.map(x => x.annee).filter(Boolean);
     const communes = new Set(works.map(x => x.commune).filter(c => c !== "Non renseignée"));
-    const decades = Array.from(new Set(works.map(x => Math.floor(x.annee / 10) * 10))).sort();
+    const decades = Array.from(new Set(works.map(x => x.annee).filter(Boolean).map(a => Math.floor(a / 10) * 10))).sort();
     const nav = [
       { key: "admin", label: "Tableau de bord" },
       { key: "admin-list", label: "Sculptures" },
@@ -1274,7 +1383,7 @@ class Component extends DCLogic {
 
       publicNav: [
         { key: "home", label: "Accueil" }, { key: "map", label: "Carte" },
-        { key: "gallery", label: "Galerie" }, { key: "bio", label: "Henri Murail" },
+        { key: "gallery", label: "Galerie" }, { key: "bio", label: "Henry Murail" },
         { key: "search", label: "Recherche" }
       ].map(n => ({
         label: n.label,
@@ -1297,6 +1406,8 @@ class Component extends DCLogic {
       isEmpty: filtered.length === 0,
       countLabel: filtered.length + " sculpture" + (filtered.length > 1 ? "s" : "") + " sur " + works.length + " recensée" + (works.length > 1 ? "s" : ""),
       searchCountLabel: filtered.length + " résultat" + (filtered.length > 1 ? "s" : ""),
+      unmappedLabel: (function (n) { return n ? n + " œuvre" + (n > 1 ? "s" : "") + " sans coordonnées, non affichée" + (n > 1 ? "s" : "") + " sur la carte" : ""; })(filtered.filter(x => x.lat == null || x.lng == null).length),
+      hasUnmapped: filtered.some(x => x.lat == null || x.lng == null),
 
       stats: [
         { value: works.length, label: "Sculptures recensées" },
@@ -1337,7 +1448,7 @@ class Component extends DCLogic {
       onLoc: e => this.setState({ fLoc: e.target.value }),
       onSort: e => this.setState({ sortKey: e.target.value }),
       resetFilters: () => this.setState({ query: "", fCommune: "Toutes les communes", fDept: "Tous les départements", fMateriau: "Tous les matériaux", fType: "Tous les types", fDecade: "Toutes les décennies", fStatut: "Tous les statuts", fLoc: "Toute localisation" }),
-      suggestions: ["Bronze", "Saint-Jean-de-Monts", "1999", "Monument public", "Étude d'atelier"].map(l => ({ label: l, apply: () => this.setState({ query: l }) })),
+      suggestions: ["Bronze", "Challans", "Statue religieuse", "1999", "Monument commémoratif"].map(l => ({ label: l, apply: () => this.setState({ query: l }) })),
 
       selected: sel, clearSelected: () => this.setState({ selectedId: null }),
       noSelection: !sel,
@@ -1358,23 +1469,29 @@ class Component extends DCLogic {
         { k: "Période", v: w.periode },
         { k: "Lieu", v: w.lieu },
         { k: "Commune", v: w.commune + " — " + w.dept },
-        { k: "Coordonnées", v: w.lat.toFixed(4) + ", " + w.lng.toFixed(4) },
+        { k: "Coordonnées", v: w.lat != null && w.lng != null ? w.lat.toFixed(4) + ", " + w.lng.toFixed(4) : "Non relevées" },
         { k: "Localisation", v: w.locLabel },
+        { k: "Accès", v: w.acces || "Non déterminé" },
         { k: "Matériau", v: w.materiau },
         { k: "Dimensions", v: w.dimensions },
         { k: "Commanditaire", v: w.commanditaire || "Non renseigné" },
         { k: "Installation", v: w.installation || "Non renseignée" },
         { k: "Statut", v: w.statutLabel }
       ],
+      hasCoords: w.lat != null && w.lng != null,
+      noCoords: !(w.lat != null && w.lng != null),
       hasGaps: !!(w.gaps && w.gaps.length),
 
       timeline: [
-        { year: "1931", periode: "Origines", text: "Naissance. Éléments d'état civil à confirmer avec la famille." },
-        { year: "1960s", periode: "Premières œuvres", text: "Premières commandes locales : stèles et travaux de pierre en Vendée." },
-        { year: "1970s", periode: "Atelier", text: "Installation durable de l'atelier ; bustes et figures de jardin." },
-        { year: "1980s", periode: "Commandes publiques", text: "Monuments et bas-reliefs pour les communes du littoral." },
-        { year: "1990s", periode: "Bronze monumental", text: "Monument au Général Leclerc à Nantes (1995), puis La Baigneuse à Saint-Jean-de-Monts (1999)." },
-        { year: "2000s", periode: "Dernières années", text: "Œuvres tardives et travail d'atelier, jusqu'à son décès en 2012." }
+        { year: "Apprentissage", periode: "Premières années", text: "Autel et Vierge du tabernacle de l'église de Sainte-Marie-sur-Mer, en collaboration avec Marcel Godelaine." },
+        { year: "1971", periode: "Challans", text: "Participation aux personnages et aux tableaux de la crèche monumentale de Noël de l'église Notre-Dame, jusqu'en 1976." },
+        { year: "1988", periode: "Commandes religieuses", text: "Christ en croix réalisé pour la communauté des Frères de la Groulais à Blain, déplacé fin 2021 à Pontchâteau." },
+        { year: "1991", periode: "Portraits", text: "Médaillon Henry Simon sur la façade de l'office de tourisme de Sion, à Saint-Hilaire-de-Riez." },
+        { year: "1994", periode: "Monumental", text: "La Source, Grande-Rue, aux Herbiers." },
+        { year: "1995", periode: "Bronze monumental", text: "Monument au maréchal Leclerc, square Amiral-Halgan à Nantes. Bronze fondu par la fonderie Joly, tiré à 8 exemplaires." },
+        { year: "1998", periode: "Mémoire", text: "Mémorial des combattants de l'Union française à Mouilleron-Saint-Germain, inauguré le 2 mai." },
+        { year: "1999", periode: "Bronze monumental", text: "La Baigneuse, inaugurée en décembre sur l'esplanade de la Mer à Saint-Jean-de-Monts." },
+        { year: "2006", periode: "Dernières œuvres datées", text: "Buste de Marianne pour la salle des mariages de l'Hôtel de Ville de Challans." }
       ],
 
       form: form ? Object.assign({}, form, { statutLabel: STATUTS[form.statut].label }) : null,
