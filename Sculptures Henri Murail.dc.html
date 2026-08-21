@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #F2EFE8; }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; color: #1B1A18; -webkit-font-smoothing: antialiased; }
+  a { color: #8A6538; text-decoration: none; }
+  a:hover { color: #1B1A18; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  .leaflet-tile-pane { filter: sepia(0.3) saturate(0.55) contrast(0.94) brightness(1.03); }
+  .leaflet-container { background: #E8E3D8; font-family: "IBM Plex Sans", sans-serif; }
+  .leaflet-bar a, .leaflet-bar a:hover { color: #1B1A18; border-radius: 0; }
+  .hm-pin { background: none; border: 0; }
+  .hm-cluster { background: none; border: 0; }
+  @keyframes hmShimmer { 0% { background-position: -320px 0; } 100% { background-position: 320px 0; } }
+  @keyframes hmRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* ── Carte : mobile d'abord ─────────────────────────────────────────
+     Mobile  : la carte occupe l'écran, les résultats défilent en
+               cartes coulissantes posées sur le bas de la carte.
+     Desktop : carte à gauche, liste des résultats en colonne à droite. */
+  [data-hm="map-layout"] { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  [data-hm="map-shell"] { position: relative; height: 62vh; min-height: 380px; border: 1px solid rgba(27,26,24,0.14); }
+  [data-hm="side-list"] { display: none; }
+  [data-hm="strip"] {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 500;
+    display: flex; gap: 12px; padding: 0 14px 14px;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  [data-hm="strip"]::-webkit-scrollbar { display: none; }
+  [data-hm="strip-card"] { scroll-snap-align: center; flex: 0 0 min(78vw, 292px); }
+  @media (min-width: 980px) {
+    [data-hm="map-layout"] { grid-template-columns: minmax(0, 2.1fr) minmax(290px, 1fr); }
+    [data-hm="map-shell"] { height: 560px; }
+    [data-hm="side-list"] { display: block; }
+    [data-hm="strip"] { display: none; }
+  }
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#F2EFE8">
+
+<sc-if value="{{ isPublic }}" hint-placeholder-val="{{ true }}">
+<header style="position:sticky;top:0;z-index:600;background:rgba(242,239,232,0.93);backdrop-filter:blur(8px);border-bottom:1px solid rgba(27,26,24,0.14)">
+  <div style="max-width:1360px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+    <div onClick="{{ goHome }}" style="cursor:pointer;display:flex;align-items:baseline;gap:10px">
+      <span style="font-family:'EB Garamond',serif;font-size:21px;letter-spacing:0.02em">Henri Murail</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538">Recensement</span>
+    </div>
+    <nav style="display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;font-size:13.5px;letter-spacing:0.02em">
+      <sc-for list="{{ publicNav }}" as="n" hint-placeholder-count="5">
+        <span onClick="{{ n.go }}" style="cursor:pointer;padding-bottom:3px;color:{{ n.color }};border-bottom:1px solid {{ n.mark }}" style-hover="color:#1B1A18">{{ n.label }}</span>
+      </sc-for>
+      <span onClick="{{ goAdmin }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;border:1px solid rgba(27,26,24,0.2);padding:6px 11px;color:#5C574E" style-hover="border-color:#8A6538;color:#8A6538">Espace privé</span>
+    </nav>
+  </div>
+</header>
+</sc-if>
+
+<!-- ══ ACCUEIL ══ -->
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div>
+  <section style="max-width:1360px;margin:0 auto;padding:56px 24px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:48px;align-items:end">
+    <div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 26px">Archives familiales · Vendée</p>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,6.4vw,74px);line-height:1.02;letter-spacing:-0.015em;margin:0 0 22px;text-wrap:balance">Les sculptures de Henri Murail</h1>
+      <p style="font-size:19px;line-height:1.5;color:#5C574E;max-width:46ch;margin:0 0 36px">À la découverte de l'œuvre d'un sculpteur vendéen</p>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <span onClick="{{ goMap }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:15px 28px;font-size:14px;letter-spacing:0.04em;display:inline-block" style-hover="background:#8A6538">Explorer les sculptures</span>
+        <span onClick="{{ goBio }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:15px 28px;font-size:14px;letter-spacing:0.04em;display:inline-block" style-hover="border-color:#1B1A18;background:rgba(27,26,24,0.04)">Découvrir Henri Murail</span>
+      </div>
+    </div>
+    <figure style="margin:0;position:relative">
+      <img src="uploads/photos-1787210150744-ag0t.jpg" alt="La Baigneuse, Saint-Jean-de-Monts" style="width:100%;height:clamp(320px,44vw,520px);object-fit:cover;object-position:50% 35%;display:block;filter:saturate(0.9)">
+      <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5C574E;padding-top:10px;letter-spacing:0.04em">La Baigneuse, bronze, 1999 — esplanade de la Mer, Saint-Jean-de-Monts</figcaption>
+    </figure>
+  </section>
+
+  <section style="max-width:1360px;margin:0 auto;padding:24px 24px 72px">
+    <div style="border-top:1px solid rgba(27,26,24,0.14);display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+        <div style="padding:28px 24px 28px 0;border-right:1px solid rgba(27,26,24,0.1)">
+          <div style="font-family:'EB Garamond',serif;font-size:46px;line-height:1;letter-spacing:-0.02em">{{ s.value }}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:#5C574E;margin-top:12px">{{ s.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#E8E3D8;border-top:1px solid rgba(27,26,24,0.1);border-bottom:1px solid rgba(27,26,24,0.1)">
+    <div style="max-width:1360px;margin:0 auto;padding:64px 24px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:34px">
+        <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:30px;margin:0">Dernières sculptures ajoutées</h2>
+        <span onClick="{{ goGallery }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6538">Voir toute la galerie →</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px">
+        <sc-for list="{{ recent }}" as="w" hint-placeholder-count="4">
+          <article onClick="{{ w.open }}" style="cursor:pointer;background:#F2EFE8;border:1px solid rgba(27,26,24,0.1)" style-hover="border-color:#8A6538">
+            <div style="aspect-ratio:4/5;overflow:hidden;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);display:flex;align-items:center;justify-content:center">
+              <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+                <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover">
+              </sc-if>
+              <sc-if value="{{ w.noPhoto }}">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#8A7F6E;text-align:center;padding:16px">photographie<br>à fournir</span>
+              </sc-if>
+            </div>
+            <div style="padding:16px 18px 20px">
+              <h3 style="font-family:'EB Garamond',serif;font-weight:400;font-size:21px;margin:0 0 8px;line-height:1.15">{{ w.nom }}</h3>
+              <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ w.commune }} · {{ w.annee }}</p>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1360px;margin:0 auto;padding:72px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;align-items:center">
+    <div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 20px">Contribuer</p>
+      <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:34px;line-height:1.15;margin:0 0 18px;max-width:30ch">Une sculpture manque au recensement ?</h2>
+      <p style="font-size:16px;line-height:1.6;color:#5C574E;max-width:52ch;margin:0 0 26px">Le recensement est ouvert et progressif. Si vous connaissez l'emplacement d'une œuvre, une date, un commanditaire ou possédez une photographie, la famille recueille toutes les informations.</p>
+      <span onClick="{{ openReport }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:14px 26px;font-size:14px;display:inline-block" style-hover="border-color:#8A6538;color:#8A6538">Signaler une information</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <img src="uploads/photos-1787210150748-lrzw.jpg" alt="Étude, bronze" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block">
+      <img src="uploads/photos-1787210150750-7nuj.jpg" alt="Étude sur socle de pierre" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;margin-top:32px">
+    </div>
+  </section>
+</div>
+</sc-if>
+
+<!-- ══ CARTE ══ -->
+<sc-if value="{{ isMap }}">
+<div>
+  <div style="max-width:1360px;margin:0 auto;padding:32px 24px 16px">
+    <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:34px;margin:0 0 6px">Carte des sculptures</h1>
+    <p style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ countLabel }}</p>
+  </div>
+
+  <div style="max-width:1360px;margin:0 auto;padding:0 24px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div style="display:flex;align-items:center;gap:8px;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:0 12px;min-width:240px;flex:1 1 240px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8A7F6E">⌕</span>
+      <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Nom d'œuvre ou commune" style="border:0;background:none;outline:none;padding:11px 0;width:100%;font-size:14px">
+    </div>
+    <select value="{{ fCommune }}" onChange="{{ onCommune }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ communeOptions }}" as="c" hint-placeholder-count="4"><option value="{{ c }}">{{ c }}</option></sc-for>
+    </select>
+    <select value="{{ fDept }}" onChange="{{ onDept }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ deptOptions }}" as="d" hint-placeholder-count="3"><option value="{{ d }}">{{ d }}</option></sc-for>
+    </select>
+    <select value="{{ fMateriau }}" onChange="{{ onMateriau }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ materiauOptions }}" as="m" hint-placeholder-count="3"><option value="{{ m }}">{{ m }}</option></sc-for>
+    </select>
+    <select value="{{ fType }}" onChange="{{ onType }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ typeOptions }}" as="t" hint-placeholder-count="3"><option value="{{ t }}">{{ t }}</option></sc-for>
+    </select>
+    <select value="{{ fDecade }}" onChange="{{ onDecade }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ decadeOptions }}" as="d" hint-placeholder-count="3"><option value="{{ d }}">{{ d }}</option></sc-for>
+    </select>
+    <select value="{{ fStatut }}" onChange="{{ onStatut }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ statutOptions }}" as="s" hint-placeholder-count="3"><option value="{{ s }}">{{ s }}</option></sc-for>
+    </select>
+    <select value="{{ fLoc }}" onChange="{{ onLoc }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+      <sc-for list="{{ locOptions }}" as="l" hint-placeholder-count="4"><option value="{{ l }}">{{ l }}</option></sc-for>
+    </select>
+    <span onClick="{{ resetFilters }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538;padding:6px">Réinitialiser</span>
+  </div>
+
+  <div data-hm="map-layout" style="max-width:1360px;margin:0 auto;padding:0 24px 64px">
+    <div data-hm="map-shell" style="min-width:0">
+      <div id="hm-map-main" style="position:absolute;inset:0"></div>
+      <div style="position:absolute;top:14px;right:14px;z-index:500;display:flex;flex-direction:column;gap:8px">
+        <span onClick="{{ locateMe }}" title="Me localiser" style="cursor:pointer;background:#F2EFE8;border:1px solid rgba(27,26,24,0.2);width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:15px" style-hover="border-color:#8A6538;color:#8A6538">◎</span>
+        <span onClick="{{ fitAll }}" title="Voir toute la Vendée" style="cursor:pointer;background:#F2EFE8;border:1px solid rgba(27,26,24,0.2);width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:13px" style-hover="border-color:#8A6538;color:#8A6538">⤢</span>
+      </div>
+      <sc-if value="{{ selected }}">
+        <div style="position:absolute;left:14px;bottom:14px;z-index:500;width:min(340px,calc(100% - 28px));background:#F2EFE8;border:1px solid rgba(27,26,24,0.18);box-shadow:0 12px 32px rgba(27,26,24,0.16);display:flex;animation:hmRise 0.22s ease-out">
+          <div style="width:104px;flex:0 0 104px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);display:flex;align-items:center;justify-content:center">
+            <sc-if value="{{ selected.photo }}" hint-placeholder-val="{{ true }}">
+              <img src="{{ selected.photo }}" alt="{{ selected.nom }}" style="width:100%;height:100%;object-fit:cover">
+            </sc-if>
+            <sc-if value="{{ selected.noPhoto }}">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#8A7F6E;text-align:center;padding:8px">sans photo</span>
+            </sc-if>
+          </div>
+          <div style="padding:14px 16px;flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;gap:8px">
+              <h3 style="font-family:'EB Garamond',serif;font-weight:400;font-size:20px;margin:0 0 6px;line-height:1.15">{{ selected.nom }}</h3>
+              <span onClick="{{ clearSelected }}" style="cursor:pointer;color:#8A7F6E;font-size:15px;line-height:1">×</span>
+            </div>
+            <p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;color:#5C574E;margin:0 0 12px">{{ selected.commune }} · {{ selected.annee }} · {{ selected.materiau }}</p>
+            <span onClick="{{ openSelected }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:9px 14px;font-size:12px;display:inline-block" style-hover="background:#8A6538">Voir la sculpture</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- Mobile : résultats en cartes coulissantes sur le bas de la carte -->
+      <sc-if value="{{ noSelection }}" hint-placeholder-val="{{ true }}">
+      <div data-hm="strip">
+        <sc-for list="{{ filtered }}" as="w" hint-placeholder-count="4">
+          <div data-hm="strip-card" onClick="{{ w.select }}" style="cursor:pointer;background:#F2EFE8;border:1px solid rgba(27,26,24,0.18);box-shadow:0 8px 24px rgba(27,26,24,0.18);display:flex;min-width:0">
+            <div style="width:74px;flex:0 0 74px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);overflow:hidden">
+              <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+                <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover">
+              </sc-if>
+            </div>
+            <div style="padding:11px 13px;min-width:0">
+              <h4 style="font-family:'EB Garamond',serif;font-weight:400;font-size:17px;margin:0 0 5px;line-height:1.15">{{ w.nom }}</h4>
+              <p style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.06em;color:#5C574E;margin:0 0 7px">{{ w.commune }} · {{ w.annee }}</p>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid {{ w.locBorder }};color:{{ w.locColor }};padding:2px 6px">{{ w.locLabel }}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      </sc-if>
+
+      <!-- Légende des marqueurs -->
+      <div style="position:absolute;left:14px;top:14px;z-index:500;max-width:calc(100% - 76px);background:rgba(242,239,232,0.93);border:1px solid rgba(27,26,24,0.16);padding:9px 12px;display:flex;gap:14px;flex-wrap:wrap">
+        <sc-for list="{{ mapLegend }}" as="l" hint-placeholder-count="3">
+          <span style="display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5C574E">
+            <span style="width:11px;height:11px;border-radius:50%;background:{{ l.bg }};border:{{ l.border }};flex:0 0 11px"></span>{{ l.label }}
+          </span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div data-hm="side-list" style="border:1px solid rgba(27,26,24,0.14);background:#F8F6F1;max-height:560px;overflow-y:auto;min-width:0">
+      <div style="padding:12px 16px;border-bottom:1px solid rgba(27,26,24,0.1);font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:#5C574E;position:sticky;top:0;background:#F8F6F1">Liste des résultats</div>
+      <sc-for list="{{ filtered }}" as="w" hint-placeholder-count="6">
+        <div onClick="{{ w.select }}" style="display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(27,26,24,0.08);cursor:pointer" style-hover="background:#EFEBE1">
+          <div style="width:56px;height:64px;flex:0 0 56px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);overflow:hidden">
+            <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+              <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover">
+            </sc-if>
+          </div>
+          <div style="min-width:0">
+            <h4 style="font-family:'EB Garamond',serif;font-weight:400;font-size:18px;margin:0 0 5px;line-height:1.15">{{ w.nom }}</h4>
+            <p style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.06em;color:#5C574E;margin:0 0 7px">{{ w.commune }} · {{ w.annee }}</p>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid {{ w.statutBorder }};color:{{ w.statutColor }};padding:2px 6px">{{ w.statutLabel }}</span>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ isEmpty }}">
+        <div style="padding:48px 24px;text-align:center">
+          <p style="font-family:'EB Garamond',serif;font-size:20px;margin:0 0 8px">Aucune sculpture</p>
+          <p style="font-size:13px;color:#5C574E;margin:0 0 18px;line-height:1.5">Aucune œuvre ne correspond à ces filtres.</p>
+          <span onClick="{{ resetFilters }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538">Réinitialiser</span>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ══ GALERIE ══ -->
+<sc-if value="{{ isGallery }}">
+<div style="max-width:1360px;margin:0 auto;padding:32px 24px 80px">
+  <div style="display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:1px solid rgba(27,26,24,0.14);padding-bottom:20px;margin-bottom:32px">
+    <div>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:34px;margin:0 0 6px">Galerie</h1>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ countLabel }}</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#5C574E">Trier</span>
+      <select value="{{ sortKey }}" onChange="{{ onSort }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:10px 12px;font-size:13.5px">
+        <option value="recent">Plus récentes</option>
+        <option value="ancien">Plus anciennes</option>
+        <option value="alpha">Ordre alphabétique</option>
+        <option value="commune">Commune</option>
+      </select>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:32px 24px">
+    <sc-for list="{{ sorted }}" as="w" hint-placeholder-count="8">
+      <article onClick="{{ w.open }}" style="cursor:pointer">
+        <div style="aspect-ratio:3/4;overflow:hidden;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);display:flex;align-items:center;justify-content:center;border:1px solid rgba(27,26,24,0.08)">
+          <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+            <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease" style-hover="transform:scale(1.03)">
+          </sc-if>
+          <sc-if value="{{ w.noPhoto }}">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#8A7F6E;text-align:center;padding:16px">photographie<br>à fournir</span>
+          </sc-if>
+        </div>
+        <h3 style="font-family:'EB Garamond',serif;font-weight:400;font-size:22px;margin:14px 0 6px;line-height:1.15">{{ w.nom }}</h3>
+        <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ w.commune }} · {{ w.annee }}</p>
+      </article>
+    </sc-for>
+  </div>
+  <sc-if value="{{ isEmpty }}">
+    <div style="border:1px dashed rgba(27,26,24,0.24);padding:64px 24px;text-align:center">
+      <p style="font-family:'EB Garamond',serif;font-size:24px;margin:0 0 10px">Aucune sculpture à afficher</p>
+      <p style="font-size:14.5px;color:#5C574E;margin:0 0 20px;line-height:1.55">Aucune œuvre ne correspond à la recherche ou aux filtres en cours.</p>
+      <span onClick="{{ resetFilters }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538">Réinitialiser les filtres</span>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ══ FICHE ══ -->
+<sc-if value="{{ isWork }}">
+<div>
+  <div style="max-width:1360px;margin:0 auto;padding:24px 24px 0">
+    <span onClick="{{ goMap }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6538">← Retour à la carte</span>
+  </div>
+  <div style="max-width:1360px;margin:0 auto;padding:22px 24px 80px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:56px;align-items:start">
+    <div style="min-width:0">
+      <div style="aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <sc-if value="{{ heroPhoto }}" hint-placeholder-val="{{ true }}">
+          <img src="{{ heroPhoto }}" alt="{{ work.nom }}" style="width:100%;height:100%;object-fit:cover">
+        </sc-if>
+        <sc-if value="{{ heroMissing }}">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8A7F6E;text-align:center;padding:24px">photographie principale à fournir</span>
+        </sc-if>
+      </div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E;margin:10px 0 0;letter-spacing:0.04em">{{ heroCaption }}</p>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <sc-for list="{{ workPhotos }}" as="p" hint-placeholder-count="3">
+          <div onClick="{{ p.select }}" style="width:88px;height:88px;cursor:pointer;border:1px solid {{ p.border }};background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);overflow:hidden;padding:2px">
+            <sc-if value="{{ p.src }}" hint-placeholder-val="{{ true }}">
+              <img src="{{ p.src }}" alt="{{ p.caption }}" style="width:100%;height:100%;object-fit:cover;display:block">
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="margin-top:44px;border-top:1px solid rgba(27,26,24,0.14);padding-top:28px">
+        <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#8A6538;margin:0 0 16px">Description</h2>
+        <p style="font-size:16.5px;line-height:1.65;color:#33302B;margin:0;max-width:62ch;text-wrap:pretty">{{ work.description }}</p>
+      </div>
+      <div style="margin-top:36px">
+        <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#8A6538;margin:0 0 16px">Histoire de l'œuvre</h2>
+        <p style="font-size:16.5px;line-height:1.65;color:#33302B;margin:0;max-width:62ch;text-wrap:pretty">{{ work.histoire }}</p>
+      </div>
+      <sc-if value="{{ work.anecdote }}">
+        <div style="margin-top:36px;background:#E8E3D8;padding:26px 28px;border-left:2px solid #8A6538">
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#8A6538;margin:0 0 12px">Mémoire familiale</h2>
+          <p style="font-family:'EB Garamond',serif;font-size:19px;line-height:1.55;font-style:italic;margin:0;max-width:56ch">{{ work.anecdote }}</p>
+        </div>
+      </sc-if>
+      <div style="margin-top:36px">
+        <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#8A6538;margin:0 0 14px">Sources</h2>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ work.sources }}" as="s" hint-placeholder-count="2">
+            <li style="font-size:14px;color:#5C574E;padding-left:16px;border-left:1px solid rgba(27,26,24,0.16)">{{ s }}</li>
+          </sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <aside style="min-width:0;display:flex;flex-direction:column;gap:28px">
+      <div>
+        <p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 14px">{{ work.type }} · {{ work.periode }}</p>
+        <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(34px,4.4vw,50px);line-height:1.05;letter-spacing:-0.015em;margin:0 0 10px">{{ work.nom }}</h1>
+        <p style="font-size:17px;color:#5C574E;margin:0">{{ work.lieu }}, {{ work.commune }}</p>
+      </div>
+
+      <dl style="margin:0;border-top:1px solid rgba(27,26,24,0.14)">
+        <sc-for list="{{ workFacts }}" as="f" hint-placeholder-count="6">
+          <div style="display:flex;gap:16px;padding:12px 0;border-bottom:1px solid rgba(27,26,24,0.08)">
+            <dt style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:#8A7F6E;width:120px;flex:0 0 120px;padding-top:3px">{{ f.k }}</dt>
+            <dd style="margin:0;font-size:15px;color:#33302B">{{ f.v }}</dd>
+          </div>
+        </sc-for>
+      </dl>
+
+      <div>
+        <div id="hm-map-mini" style="height:230px;border:1px solid rgba(27,26,24,0.14)"></div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <span onClick="{{ goMapToWork }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:12px 20px;font-size:13px;display:inline-block" style-hover="background:#8A6538">Voir sur la carte</span>
+          <span onClick="{{ openReport }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:12px 20px;font-size:13px;display:inline-block" style-hover="border-color:#8A6538;color:#8A6538">Signaler une information</span>
+        </div>
+      </div>
+
+      <sc-if value="{{ hasGaps }}">
+        <div style="border:1px dashed rgba(27,26,24,0.28);padding:22px 24px;background:#F8F6F1">
+          <h3 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#B4783C;margin:0 0 14px">Informations à compléter</h3>
+          <ul style="margin:0 0 16px;padding-left:18px;display:flex;flex-direction:column;gap:7px">
+            <sc-for list="{{ work.gaps }}" as="g" hint-placeholder-count="3">
+              <li style="font-size:14px;color:#5C574E;line-height:1.45">{{ g }}</li>
+            </sc-for>
+          </ul>
+          <span onClick="{{ openReport }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538">Apporter une précision →</span>
+        </div>
+      </sc-if>
+    </aside>
+  </div>
+</div>
+</sc-if>
+
+<!-- ══ BIOGRAPHIE ══ -->
+<sc-if value="{{ isBio }}">
+<div>
+  <div style="max-width:1360px;margin:0 auto;padding:56px 24px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:56px;align-items:start">
+    <div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#8A6538;margin:0 0 24px">1931 — 2012</p>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:clamp(40px,5.6vw,64px);line-height:1.03;margin:0 0 28px">Henri Murail</h1>
+      <p style="font-family:'EB Garamond',serif;font-size:22px;line-height:1.5;color:#33302B;margin:0 0 24px;max-width:52ch">Sculpteur vendéen, il a travaillé le bronze et la pierre pendant plus de quarante ans, entre commandes publiques et travail d'atelier.</p>
+      <p style="font-size:16px;line-height:1.7;color:#5C574E;margin:0 0 18px;max-width:62ch;text-wrap:pretty">Son œuvre la plus connue, La Baigneuse, est inaugurée en décembre 1999 au bout de l'esplanade de la Mer à Saint-Jean-de-Monts, face à l'océan. Quatre ans plus tôt, en 1995, son monument en bronze au maréchal Leclerc est érigé à Nantes, square Amiral-Halgan, près de l'Hôtel de Ville.</p>
+      <p style="font-size:16px;line-height:1.7;color:#5C574E;margin:0;max-width:62ch;text-wrap:pretty">Le reste du corpus est aujourd'hui dispersé : places de bourgs, jardins publics, écoles, collections privées et familiales. Cette page, comme le recensement lui-même, se complètera au fil des découvertes.</p>
+    </div>
+    <figure style="margin:0">
+      <div style="aspect-ratio:3/4;overflow:hidden;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);border:1px solid rgba(27,26,24,0.1)">
+        <img src="uploads/photos-1787210150761-78vo.jpg" alt="Portrait de Henri Murail" style="width:100%;height:100%;object-fit:cover;display:block">
+      </div>
+      <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E;padding-top:10px">Henri Murail, sculpteur vendéen (1931-2012)</figcaption>
+    </figure>
+  </div>
+
+  <section style="background:#E8E3D8;border-top:1px solid rgba(27,26,24,0.1)">
+    <div style="max-width:1360px;margin:0 auto;padding:64px 24px">
+      <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:30px;margin:0 0 8px">Chronologie</h2>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538;margin:0 0 34px">Dates à confirmer avec les archives familiales</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:rgba(27,26,24,0.12)">
+        <sc-for list="{{ timeline }}" as="t" hint-placeholder-count="5">
+          <div style="background:#E8E3D8;padding:26px 24px">
+            <div style="font-family:'EB Garamond',serif;font-size:32px;line-height:1;margin-bottom:12px">{{ t.year }}</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538;margin-bottom:10px">{{ t.periode }}</div>
+            <p style="font-size:14.5px;line-height:1.55;color:#5C574E;margin:0">{{ t.text }}</p>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1360px;margin:0 auto;padding:64px 24px 80px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:30px">
+      <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:30px;margin:0">Œuvres répertoriées</h2>
+      <span onClick="{{ goGallery }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6538">Toute la galerie →</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px">
+      <sc-for list="{{ works }}" as="w" hint-placeholder-count="8">
+        <article onClick="{{ w.open }}" style="cursor:pointer">
+          <div style="aspect-ratio:1/1;overflow:hidden;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);display:flex;align-items:center;justify-content:center">
+            <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+              <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover">
+            </sc-if>
+            <sc-if value="{{ w.noPhoto }}">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:#8A7F6E;text-align:center;padding:12px">sans photographie</span>
+            </sc-if>
+          </div>
+          <h3 style="font-family:'EB Garamond',serif;font-weight:400;font-size:18px;margin:12px 0 4px;line-height:1.15">{{ w.nom }}</h3>
+          <p style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.06em;color:#5C574E;margin:0">{{ w.commune }} · {{ w.annee }}</p>
+        </article>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</sc-if>
+
+<!-- ══ RECHERCHE GLOBALE ══ -->
+<sc-if value="{{ isSearch }}">
+<div style="max-width:1000px;margin:0 auto;padding:64px 24px 80px">
+  <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:38px;margin:0 0 24px">Recherche</h1>
+  <div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(27,26,24,0.3);padding-bottom:10px">
+    <span style="font-size:18px;color:#8A7F6E">⌕</span>
+    <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Nom d'œuvre, commune, matériau, année, mot-clé…" style="border:0;background:none;outline:none;width:100%;font-family:'EB Garamond',serif;font-size:26px;padding:6px 0">
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+    <sc-for list="{{ suggestions }}" as="s" hint-placeholder-count="5">
+      <span onClick="{{ s.apply }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;border:1px solid rgba(27,26,24,0.18);padding:7px 12px;color:#5C574E" style-hover="border-color:#8A6538;color:#8A6538">{{ s.label }}</span>
+    </sc-for>
+  </div>
+  <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin:38px 0 14px">{{ searchCountLabel }}</p>
+  <div style="display:flex;flex-direction:column">
+    <sc-for list="{{ filtered }}" as="w" hint-placeholder-count="4">
+      <div onClick="{{ w.open }}" style="display:flex;gap:20px;padding:20px 0;border-top:1px solid rgba(27,26,24,0.12);cursor:pointer" style-hover="background:rgba(27,26,24,0.03)">
+        <div style="width:80px;height:96px;flex:0 0 80px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 6px,#D6CFC0 6px,#D6CFC0 12px);overflow:hidden">
+          <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}">
+            <img src="{{ w.photo }}" alt="{{ w.nom }}" style="width:100%;height:100%;object-fit:cover">
+          </sc-if>
+        </div>
+        <div style="min-width:0">
+          <h3 style="font-family:'EB Garamond',serif;font-weight:400;font-size:23px;margin:0 0 6px">{{ w.nom }}</h3>
+          <p style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;color:#8A6538;margin:0 0 8px">{{ w.commune }} · {{ w.annee }} · {{ w.materiau }}</p>
+          <p style="font-size:14.5px;line-height:1.55;color:#5C574E;margin:0;max-width:70ch">{{ w.excerpt }}</p>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{ isEmpty }}">
+    <div style="border:1px dashed rgba(27,26,24,0.24);padding:56px 24px;text-align:center">
+      <p style="font-family:'EB Garamond',serif;font-size:24px;margin:0 0 10px">Aucun résultat</p>
+      <p style="font-size:14.5px;color:#5C574E;margin:0 0 20px">Essayez une commune, un matériau ou une décennie.</p>
+      <span onClick="{{ resetFilters }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538">Effacer la recherche</span>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ══ ADMIN ══ -->
+<sc-if value="{{ isAdmin }}">
+<div style="display:flex;align-items:stretch;flex-wrap:wrap;min-height:100vh">
+  <aside style="background:#1B1A18;color:#D8D3C8;padding:26px 22px;flex:1 1 260px;max-width:260px;display:flex;flex-direction:column;gap:28px">
+    <div>
+      <div style="font-family:'EB Garamond',serif;font-size:19px;color:#F2EFE8">Henri Murail</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:#B98B52;margin-top:5px">Administration</div>
+    </div>
+    <nav style="display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ adminNav }}" as="n" hint-placeholder-count="4">
+        <span onClick="{{ n.go }}" style="cursor:pointer;font-size:13.5px;padding:10px 12px;background:{{ n.bg }};color:{{ n.color }};border-left:2px solid {{ n.mark }}" style-hover="background:rgba(255,255,255,0.06)">{{ n.label }}</span>
+      </sc-for>
+    </nav>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:12px">
+      <span onClick="{{ newWork }}" style="cursor:pointer;background:#8A6538;color:#F7F4EE;padding:11px 14px;font-size:13px;text-align:center" style-hover="background:#B98B52">+ Ajouter une sculpture</span>
+      <span onClick="{{ goHome }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#8A7F6E">← Retour au site</span>
+    </div>
+  </aside>
+
+  <main style="flex:1 1 480px;padding:34px 32px 72px;min-width:0;background:#F2EFE8">
+
+    <sc-if value="{{ isAdminDash }}" hint-placeholder-val="{{ true }}">
+    <div>
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:32px;margin:0 0 4px">Tableau de bord</h1>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.08em;color:#5C574E;margin:0 0 32px">Dernière modification {{ lastEdit }}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:rgba(27,26,24,0.12);border:1px solid rgba(27,26,24,0.12)">
+        <sc-for list="{{ adminStats }}" as="s" hint-placeholder-count="5">
+          <div style="background:#F8F6F1;padding:22px 22px 24px">
+            <div style="font-family:'EB Garamond',serif;font-size:40px;line-height:1;color:{{ s.color }}">{{ s.value }}</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5C574E;margin-top:12px;line-height:1.5">{{ s.label }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;margin-top:44px">
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px">Récemment ajoutées</h2>
+          <div style="border:1px solid rgba(27,26,24,0.12);background:#F8F6F1">
+            <sc-for list="{{ recent }}" as="w" hint-placeholder-count="4">
+              <div onClick="{{ w.edit }}" style="display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid rgba(27,26,24,0.08);cursor:pointer" style-hover="background:#EFEBE1">
+                <div style="width:38px;height:44px;flex:0 0 38px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 5px,#D6CFC0 5px,#D6CFC0 10px);overflow:hidden">
+                  <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}"><img src="{{ w.photo }}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
+                </div>
+                <div style="min-width:0;flex:1">
+                  <div style="font-family:'EB Garamond',serif;font-size:17px">{{ w.nom }}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#5C574E;margin-top:3px">{{ w.commune }} · {{ w.maj }}</div>
+                </div>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid {{ w.statutBorder }};color:{{ w.statutColor }};padding:2px 6px">{{ w.statutLabel }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#B4783C;margin:0 0 16px">Informations à vérifier</h2>
+          <div style="border:1px solid rgba(27,26,24,0.12);background:#F8F6F1">
+            <sc-for list="{{ toCheck }}" as="w" hint-placeholder-count="4">
+              <div onClick="{{ w.edit }}" style="padding:14px 16px;border-bottom:1px solid rgba(27,26,24,0.08);cursor:pointer" style-hover="background:#EFEBE1">
+                <div style="font-family:'EB Garamond',serif;font-size:17px">{{ w.nom }}</div>
+                <div style="font-size:12.5px;color:#5C574E;margin-top:4px;line-height:1.45">{{ w.gapLabel }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isAdminList }}">
+    <div>
+      <div style="display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px">
+        <div>
+          <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:32px;margin:0 0 4px">Sculptures</h1>
+          <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5C574E;margin:0">{{ countLabel }}</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input value="{{ query }}" onChange="{{ onQuery }}" placeholder="Filtrer…" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:10px 12px;font-size:13.5px">
+          <select value="{{ fStatut }}" onChange="{{ onStatut }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:10px 12px;font-size:13.5px">
+            <sc-for list="{{ statutOptions }}" as="s" hint-placeholder-count="3"><option value="{{ s }}">{{ s }}</option></sc-for>
+          </select>
+          <span onClick="{{ newWork }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:11px 18px;font-size:13px" style-hover="background:#8A6538">+ Ajouter</span>
+        </div>
+      </div>
+      <div style="border:1px solid rgba(27,26,24,0.12);background:#F8F6F1;overflow-x:auto">
+        <div style="display:grid;grid-template-columns:64px minmax(180px,2fr) 1.2fr 70px 1fr 1fr 150px;gap:12px;padding:11px 16px;border-bottom:1px solid rgba(27,26,24,0.14);font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.12em;text-transform:uppercase;color:#5C574E;min-width:900px">
+          <div>Photo</div><div>Nom</div><div>Commune</div><div>Année</div><div>Statut</div><div>Modifié</div><div>Actions</div>
+        </div>
+        <sc-for list="{{ filtered }}" as="w" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:64px minmax(180px,2fr) 1.2fr 70px 1fr 1fr 150px;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(27,26,24,0.07);align-items:center;min-width:900px" style-hover="background:#EFEBE1">
+            <div style="width:44px;height:52px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 5px,#D6CFC0 5px,#D6CFC0 10px);overflow:hidden">
+              <sc-if value="{{ w.photo }}" hint-placeholder-val="{{ true }}"><img src="{{ w.photo }}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
+            </div>
+            <div style="font-family:'EB Garamond',serif;font-size:18px;line-height:1.2">{{ w.nom }}</div>
+            <div style="font-size:13.5px;color:#33302B">{{ w.commune }}</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#33302B">{{ w.annee }}</div>
+            <div><span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid {{ w.statutBorder }};color:{{ w.statutColor }};padding:3px 7px">{{ w.statutLabel }}</span></div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5C574E">{{ w.maj }}</div>
+            <div style="display:flex;gap:12px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em">
+              <span onClick="{{ w.edit }}" style="cursor:pointer;color:#8A6538" style-hover="color:#1B1A18">Modifier</span>
+              <span onClick="{{ w.open }}" style="cursor:pointer;color:#5C574E" style-hover="color:#1B1A18">Voir</span>
+              <span onClick="{{ w.remove }}" style="cursor:pointer;color:#A34733" style-hover="color:#1B1A18">Supprimer</span>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ isEmpty }}">
+          <div style="padding:56px 24px;text-align:center">
+            <p style="font-family:'EB Garamond',serif;font-size:22px;margin:0 0 8px">Aucune fiche</p>
+            <p style="font-size:13.5px;color:#5C574E;margin:0">Aucune sculpture ne correspond à ce filtre.</p>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isAdminEdit }}">
+    <div style="max-width:1080px">
+      <div style="display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px">
+        <div>
+          <span onClick="{{ goAdminList }}" style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6538">← Sculptures</span>
+          <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:32px;margin:10px 0 0">{{ formTitle }}</h1>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <select value="{{ form.statut }}" data-field="statut" onChange="{{ onField }}" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:13.5px">
+            <option value="brouillon">Brouillon</option>
+            <option value="verifier">À vérifier</option>
+            <option value="publie">Publié</option>
+          </select>
+          <span onClick="{{ saveForm }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:12px 22px;font-size:13.5px" style-hover="background:#8A6538">Enregistrer</span>
+        </div>
+      </div>
+
+      <sc-if value="{{ saved }}">
+        <div style="border-left:2px solid #4E6B4A;background:#EDF0E9;padding:13px 18px;font-size:13.5px;color:#33302B;margin-bottom:24px">Fiche enregistrée. Statut : {{ form.statutLabel }}.</div>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:36px;align-items:start">
+        <section style="min-width:0;display:flex;flex-direction:column;gap:34px">
+          <div>
+            <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Informations générales</h2>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Nom de la sculpture *</span>
+                <input value="{{ form.nom }}" data-field="nom" onChange="{{ onField }}" style="width:100%;border:1px solid {{ nomBorder }};background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                <sc-if value="{{ nomError }}"><span style="display:block;font-size:12px;color:#A34733;margin-top:6px">Le nom est obligatoire.</span></sc-if>
+              </label>
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Description</span>
+                <textarea value="{{ form.description }}" data-field="description" onChange="{{ onField }}" rows="4" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none;resize:vertical;line-height:1.55" style-focus="border-color:#8A6538"></textarea>
+              </label>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px">
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Année</span>
+                  <input value="{{ form.annee }}" data-field="annee" onChange="{{ onField }}" placeholder="1999" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Période</span>
+                  <input value="{{ form.periode }}" data-field="periode" onChange="{{ onField }}" placeholder="Années 1990" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Type</span>
+                  <select value="{{ form.type }}" data-field="type" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
+                    <option value="Monument public">Monument public</option>
+                    <option value="Statue">Statue</option>
+                    <option value="Bas-relief">Bas-relief</option>
+                    <option value="Buste">Buste</option>
+                    <option value="Étude d'atelier">Étude d'atelier</option>
+                  </select>
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Matériau</span>
+                  <select value="{{ form.materiau }}" data-field="materiau" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
+                    <option value="Bronze">Bronze</option>
+                    <option value="Pierre">Pierre</option>
+                    <option value="Granit">Granit</option>
+                    <option value="Terre cuite">Terre cuite</option>
+                    <option value="Plâtre">Plâtre</option>
+                    <option value="Inconnu">Inconnu</option>
+                  </select>
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Dimensions</span>
+                  <input value="{{ form.dimensions }}" data-field="dimensions" onChange="{{ onField }}" placeholder="H 210 cm" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Informations historiques</h2>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Histoire de l'œuvre</span>
+                <textarea value="{{ form.histoire }}" data-field="histoire" onChange="{{ onField }}" rows="4" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none;resize:vertical;line-height:1.55" style-focus="border-color:#8A6538"></textarea>
+              </label>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px">
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Commanditaire</span>
+                  <input value="{{ form.commanditaire }}" data-field="commanditaire" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Date d'installation</span>
+                  <input value="{{ form.installation }}" data-field="installation" onChange="{{ onField }}" placeholder="décembre 1999" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Restauration</span>
+                  <input value="{{ form.restauration }}" data-field="restauration" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+              </div>
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Sources</span>
+                <textarea value="{{ form.sources }}" data-field="sources" onChange="{{ onField }}" rows="2" placeholder="Une source par ligne" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none;resize:vertical" style-focus="border-color:#8A6538"></textarea>
+              </label>
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Notes internes <span style="text-transform:none;letter-spacing:0;color:#8A7F6E">— non publiées</span></span>
+                <textarea value="{{ form.notes }}" data-field="notes" onChange="{{ onField }}" rows="2" style="width:100%;border:1px dashed rgba(27,26,24,0.28);background:#EFEBE1;padding:11px 12px;font-size:14.5px;outline:none;resize:vertical" style-focus="border-color:#8A6538"></textarea>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section style="min-width:0;display:flex;flex-direction:column;gap:34px">
+          <div>
+            <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Localisation</h2>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Adresse ou lieu-dit</span>
+                <input value="{{ form.lieu }}" data-field="lieu" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+              </label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Commune</span>
+                  <input value="{{ form.commune }}" data-field="commune" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Département</span>
+                  <select value="{{ form.dept }}" data-field="dept" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
+                    <option value="Vendée (85)">Vendée (85)</option>
+                    <option value="Loire-Atlantique (44)">Loire-Atlantique (44)</option>
+                    <option value="Deux-Sèvres (79)">Deux-Sèvres (79)</option>
+                    <option value="Non renseigné">Non renseigné</option>
+                  </select>
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Latitude</span>
+                  <input value="{{ form.lat }}" data-field="lat" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-family:'IBM Plex Mono',monospace;font-size:13.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+                <label style="display:block">
+                  <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Longitude</span>
+                  <input value="{{ form.lng }}" data-field="lng" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-family:'IBM Plex Mono',monospace;font-size:13.5px;outline:none" style-focus="border-color:#8A6538">
+                </label>
+              </div>
+              <label style="display:block">
+                <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Statut de localisation</span>
+                <select value="{{ form.loc }}" data-field="loc" onChange="{{ onField }}" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px">
+                  <option value="precise">Localisée — coordonnées vérifiées sur place</option>
+                  <option value="approx">Approximative — positionnement indicatif</option>
+                  <option value="absente">Non localisée</option>
+                </select>
+              </label>
+              <div>
+                <div id="hm-map-picker" style="height:260px;border:1px solid rgba(27,26,24,0.2)"></div>
+                <p style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.06em;color:#5C574E;margin:8px 0 0">Déplacez le marqueur ou cliquez sur la carte pour ajuster les coordonnées.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Photographies</h2>
+            <div style="border:1px dashed rgba(27,26,24,0.28);background:#F8F6F1;padding:26px;text-align:center;margin-bottom:18px">
+              <p style="font-family:'EB Garamond',serif;font-size:18px;margin:0 0 6px">Déposez les photographies ici</p>
+              <p style="font-size:12.5px;color:#5C574E;margin:0 0 14px">JPEG ou PNG, 2 Mo maximum par fichier</p>
+              <span onClick="{{ addPhoto }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:9px 16px;font-size:12.5px;display:inline-block" style-hover="border-color:#8A6538;color:#8A6538">Parcourir les fichiers</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <sc-for list="{{ formPhotos }}" as="p" hint-placeholder-count="3">
+                <div style="display:flex;gap:14px;align-items:center;border:1px solid {{ p.border }};background:#F8F6F1;padding:10px 12px">
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8A7F6E;cursor:grab">⠿</span>
+                  <div style="width:52px;height:60px;flex:0 0 52px;background:repeating-linear-gradient(135deg,#E0DACD,#E0DACD 5px,#D6CFC0 5px,#D6CFC0 10px);overflow:hidden">
+                    <sc-if value="{{ p.src }}" hint-placeholder-val="{{ true }}"><img src="{{ p.src }}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <input value="{{ p.caption }}" data-photo="{{ p.id }}" onChange="{{ onCaption }}" placeholder="Légende de la photographie" style="width:100%;border:0;border-bottom:1px solid rgba(27,26,24,0.16);background:none;padding:5px 0;font-size:13.5px;outline:none" style-focus="border-color:#8A6538">
+                    <div style="display:flex;gap:12px;margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase">
+                      <span onClick="{{ p.setMain }}" style="cursor:pointer;color:{{ p.mainColor }}">{{ p.mainLabel }}</span>
+                      <span onClick="{{ p.up }}" style="cursor:pointer;color:#5C574E">↑ Monter</span>
+                      <span onClick="{{ p.down }}" style="cursor:pointer;color:#5C574E">↓ Descendre</span>
+                      <span onClick="{{ p.remove }}" style="cursor:pointer;color:#A34733">Supprimer</span>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noFormPhotos }}">
+                <div style="padding:26px;text-align:center;font-size:13px;color:#5C574E;border:1px solid rgba(27,26,24,0.1)">Aucune photographie pour cette fiche.</div>
+              </sc-if>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isAdminDS }}">
+    <div style="max-width:1080px">
+      <h1 style="font-family:'EB Garamond',serif;font-weight:400;font-size:32px;margin:0 0 6px">Design system</h1>
+      <p style="font-size:14.5px;color:#5C574E;margin:0 0 40px;max-width:60ch">Références visuelles du recensement : couleurs, typographie, composants et états. Toute nouvelle vue doit s'y conformer.</p>
+
+      <div style="display:flex;flex-direction:column;gap:44px">
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Couleurs</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px">
+            <sc-for list="{{ palette }}" as="c" hint-placeholder-count="7">
+              <div>
+                <div style="height:82px;background:{{ c.hex }};border:1px solid rgba(27,26,24,0.12)"></div>
+                <div style="font-size:13px;margin-top:8px">{{ c.name }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5C574E">{{ c.hex }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Typographie</h2>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div style="font-family:'EB Garamond',serif;font-size:52px;line-height:1.05">EB Garamond — titres</div>
+            <div style="font-size:17px;line-height:1.6;color:#33302B;max-width:60ch">IBM Plex Sans — texte courant, formulaires et interface. Corps de 15 à 17 px, interligne 1,6.</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538">IBM Plex Mono — étiquettes, métadonnées, coordonnées</div>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Boutons et badges</h2>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px">
+            <span style="background:#1B1A18;color:#F2EFE8;padding:13px 24px;font-size:14px;cursor:pointer" style-hover="background:#8A6538">Principal</span>
+            <span style="border:1px solid rgba(27,26,24,0.3);padding:13px 24px;font-size:14px;cursor:pointer" style-hover="border-color:#8A6538;color:#8A6538">Secondaire</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#8A6538;cursor:pointer;padding:13px 4px">Lien texte →</span>
+            <span style="background:rgba(27,26,24,0.12);color:#8A7F6E;padding:13px 24px;font-size:14px">Désactivé</span>
+            <span style="border:1px solid #A34733;color:#A34733;padding:13px 24px;font-size:14px;cursor:pointer">Supprimer</span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <sc-for list="{{ badges }}" as="b" hint-placeholder-count="4">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid {{ b.border }};color:{{ b.color }};padding:4px 9px">{{ b.label }}</span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Champs et états</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px">
+            <label style="display:block">
+              <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Par défaut</span>
+              <input placeholder="Nom de la sculpture" style="width:100%;border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+            </label>
+            <label style="display:block">
+              <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Erreur</span>
+              <input value="" placeholder="Champ obligatoire" style="width:100%;border:1px solid #A34733;background:#FAF1EE;padding:11px 12px;font-size:14.5px;outline:none">
+              <span style="display:block;font-size:12px;color:#A34733;margin-top:6px">Ce champ est obligatoire.</span>
+            </label>
+            <div>
+              <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Chargement</span>
+              <div style="height:44px;background:linear-gradient(90deg,#E8E3D8 0%,#F2EFE8 40%,#E8E3D8 80%);background-size:320px 100%;animation:hmShimmer 1.4s linear infinite"></div>
+            </div>
+            <div>
+              <span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#5C574E;margin-bottom:6px">Vide</span>
+              <div style="border:1px dashed rgba(27,26,24,0.24);padding:14px;text-align:center;font-size:13px;color:#5C574E">Aucune donnée</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid rgba(27,26,24,0.14)">Marqueurs et modale</h2>
+          <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:center">
+            <div style="display:flex;gap:22px;align-items:center;background:#E8E3D8;padding:22px 26px">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <div style="width:16px;height:16px;border-radius:50%;background:#8A6538;box-shadow:0 0 0 4px rgba(138,101,56,0.22)"></div>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5C574E">Localisée</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <div style="width:16px;height:16px;border-radius:50%;background:#F2EFE8;border:1.5px dashed #8A6538"></div>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5C574E">À situer</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <div style="width:30px;height:30px;border-radius:50%;background:#1B1A18;color:#F2EFE8;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px">7</div>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5C574E">Regroupement</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <div style="width:18px;height:18px;border-radius:50%;background:#8A6538;box-shadow:0 0 0 6px rgba(138,101,56,0.3),0 0 0 1px #1B1A18"></div>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5C574E">Sélectionnée</span>
+              </div>
+            </div>
+            <span onClick="{{ openReport }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:12px 22px;font-size:13.5px" style-hover="border-color:#8A6538;color:#8A6538">Ouvrir une modale</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+  </main>
+</div>
+</sc-if>
+
+<!-- ══ MODALES ══ -->
+<sc-if value="{{ showReport }}">
+<div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:900;background:rgba(27,26,24,0.55);display:flex;align-items:center;justify-content:center;padding:24px">
+  <div onClick="{{ stop }}" style="background:#F2EFE8;max-width:520px;width:100%;padding:34px 34px 30px;border:1px solid rgba(27,26,24,0.2);animation:hmRise 0.2s ease-out">
+    <p style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#8A6538;margin:0 0 14px">Contribution</p>
+    <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:28px;margin:0 0 12px">Signaler une information</h2>
+    <p style="font-size:14.5px;line-height:1.6;color:#5C574E;margin:0 0 22px">Emplacement, date, commanditaire, photographie : tout élément est utile au recensement.</p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <input placeholder="Votre nom" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+      <input placeholder="Adresse e-mail" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none" style-focus="border-color:#8A6538">
+      <textarea rows="4" placeholder="Votre information" style="border:1px solid rgba(27,26,24,0.2);background:#F8F6F1;padding:11px 12px;font-size:14.5px;outline:none;resize:vertical;line-height:1.55" style-focus="border-color:#8A6538"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:22px;justify-content:flex-end">
+      <span onClick="{{ closeModal }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:11px 20px;font-size:13.5px">Annuler</span>
+      <span onClick="{{ closeModal }}" style="cursor:pointer;background:#1B1A18;color:#F2EFE8;padding:11px 20px;font-size:13.5px" style-hover="background:#8A6538">Envoyer</span>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showDelete }}">
+<div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:900;background:rgba(27,26,24,0.55);display:flex;align-items:center;justify-content:center;padding:24px">
+  <div onClick="{{ stop }}" style="background:#F2EFE8;max-width:460px;width:100%;padding:32px;border:1px solid rgba(27,26,24,0.2)">
+    <h2 style="font-family:'EB Garamond',serif;font-weight:400;font-size:26px;margin:0 0 12px">Supprimer cette fiche ?</h2>
+    <p style="font-size:14.5px;line-height:1.6;color:#5C574E;margin:0 0 24px">{{ deleteName }} sera retirée du recensement public. Cette action est irréversible.</p>
+    <div style="display:flex;gap:12px;justify-content:flex-end">
+      <span onClick="{{ closeModal }}" style="cursor:pointer;border:1px solid rgba(27,26,24,0.3);padding:11px 20px;font-size:13.5px">Annuler</span>
+      <span onClick="{{ confirmDelete }}" style="cursor:pointer;background:#A34733;color:#F7F4EE;padding:11px 20px;font-size:13.5px">Supprimer</span>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
+const PH = {
+  baigneuse: "uploads/photos-1787210150744-ag0t.jpg",
+  portrait: "uploads/photos-1787210150761-78vo.jpg",
+  etude1: "uploads/photos-1787210150748-lrzw.jpg",
+  etude2: "uploads/photos-1787210150750-7nuj.jpg"
+};
+
+const STATUTS = {
+  publie: { label: "Publié", color: "#4E6B4A", border: "rgba(78,107,74,0.5)" },
+  verifier: { label: "À vérifier", color: "#B4783C", border: "rgba(180,120,60,0.55)" },
+  brouillon: { label: "Brouillon", color: "#5C574E", border: "rgba(27,26,24,0.28)" }
+};
+
+const LOCS = {
+  precise: { label: "Localisée", color: "#4E6B4A", border: "rgba(78,107,74,0.5)" },
+  approx:  { label: "Approximative", color: "#B4783C", border: "rgba(180,120,60,0.55)" },
+  absente: { label: "Non localisée", color: "#5C574E", border: "rgba(27,26,24,0.28)" }
+};
+
+const EMPTY_WORK = { id: null, nom: "Aucune sculpture", commune: "—", dept: "—", annee: 0, periode: "—", type: "—", materiau: "—", dimensions: "—", lat: 46.67, lng: -1.43, lieu: "—", statut: "brouillon", loc: "absente", maj: "—", commanditaire: null, installation: null, photos: [], description: "Le recensement ne contient aucune fiche pour le moment.", histoire: "—", anecdote: null, sources: [], gaps: [] };
+
+const DATA = [
+  { id: "baigneuse", nom: "La Baigneuse", commune: "Saint-Jean-de-Monts", dept: "Vendée (85)", annee: 1999, periode: "Années 1990", type: "Monument public", materiau: "Bronze", dimensions: "H 230 cm environ (à mesurer)", lat: 46.7930, lng: -2.0730, lieu: "Esplanade de la Mer", statut: "publie", loc: "precise", maj: "12 mars 2026", commanditaire: "Commune de Saint-Jean-de-Monts", installation: "décembre 1999",
+    photos: [ { id: "p1", src: PH.baigneuse, caption: "Vue de dos face à l'océan, mars 2011 — photo Michel Arnaud" }, { id: "p2", src: null, caption: "Vue de face — photographie à fournir" }, { id: "p3", src: null, caption: "Détail du bassin — photographie à fournir" } ],
+    description: "Statue monumentale en bronze représentant une figure féminine assise au bord d'un bassin, installée au bout de l'esplanade de la Mer, face à l'océan.",
+    histoire: "Inaugurée en décembre 1999 au bout de l'esplanade de la Mer, face à l'océan. C'est l'œuvre la plus célèbre et la plus emblématique de l'artiste ; elle est devenue un repère de la station et figure sur de nombreuses cartes postales.",
+    anecdote: "La famille conserve plusieurs études préparatoires de la pose assise, dont deux bronzes d'atelier de dimensions réduites.",
+    sources: ["Archives municipales de Saint-Jean-de-Monts — dossier d'inauguration, décembre 1999", "Photographie Michel Arnaud, mars 2011"],
+    gaps: ["Dimensions exactes de l'œuvre et du socle", "Nom de la fonderie", "Coût et financement de la commande"] },
+  { id: "leclerc", nom: "Monument au Général Leclerc", commune: "Nantes", dept: "Loire-Atlantique (44)", annee: 1995, periode: "Années 1990", type: "Monument public", materiau: "Bronze", dimensions: "H 250 cm environ (à mesurer)", lat: 47.2172, lng: -1.5540, lieu: "Square Amiral-Halgan", statut: "publie", loc: "precise", maj: "9 mars 2026", commanditaire: "Ville de Nantes", installation: "1995",
+    photos: [ { id: "p1", src: null, caption: "Le monument vu depuis le square — photographie à fournir" }, { id: "p2", src: null, caption: "Détail du socle et de l'inscription — à fournir" } ],
+    description: "Statue en bronze du maréchal Leclerc, érigée dans le square Amiral-Halgan, près de l'Hôtel de Ville de Nantes.",
+    histoire: "Le monument est érigé en 1995. Il représente le maréchal en tenue de campagne, appuyé sur une canne, sur un socle de granit rose.",
+    anecdote: null,
+    sources: ["Ville de Nantes — patrimoine statuaire, square Amiral-Halgan"],
+    gaps: ["Date précise de l'inauguration", "Contexte de la commande municipale"] },
+  { id: "etude-assise", nom: "Femme accroupie (étude)", commune: "Saint-Jean-de-Monts", dept: "Vendée (85)", annee: 1996, periode: "Années 1990", type: "Étude d'atelier", materiau: "Bronze", dimensions: "H 42 cm", lat: 46.7885, lng: -2.0625, lieu: "Collection familiale", statut: "verifier", loc: "approx", maj: "2 mars 2026", commanditaire: null, installation: null,
+    photos: [ { id: "p1", src: PH.etude1, caption: "Bronze d'atelier, patine brune" } ],
+    description: "Étude en bronze d'une figure féminine accroupie, liée au travail préparatoire de La Baigneuse.",
+    histoire: "Attribution et datation à confirmer avec la famille. La pose et le traitement de la patine rapprochent cette étude du chantier de La Baigneuse.",
+    anecdote: "Conservée par la famille, cette étude est restée dans l'atelier jusqu'en 2012.",
+    sources: ["Photographie d'atelier, archives familiales"],
+    gaps: ["Année exacte", "Existence d'un tirage numéroté", "Emplacement actuel précis"] },
+  { id: "etude-allongee", nom: "Figure allongée (étude sur socle)", commune: "Non renseignée", dept: "Non renseigné", annee: 1998, periode: "Années 1990", type: "Étude d'atelier", materiau: "Bronze", dimensions: "H 28 cm, socle granit", lat: 46.6700, lng: -1.4300, lieu: "Collection privée", statut: "verifier", loc: "approx", maj: "28 février 2026", commanditaire: null, installation: null,
+    photos: [ { id: "p1", src: PH.etude2, caption: "Bronze sur socle de granit, collection privée" } ],
+    description: "Petit bronze d'une figure féminine allongée, présenté sur un socle de granit poli.",
+    histoire: "Localisation approximative : l'œuvre est signalée en Vendée sans commune confirmée. Le positionnement sur la carte reste indicatif.",
+    anecdote: null, sources: ["Signalement d'un collectionneur, février 2026"],
+    gaps: ["Commune et détenteur actuels", "Année", "Provenance"] },
+  { id: "monument-marins", nom: "Monument aux marins disparus", commune: "Saint-Gilles-Croix-de-Vie", dept: "Vendée (85)", annee: 1987, periode: "Années 1980", type: "Monument public", materiau: "Pierre", dimensions: "À mesurer", lat: 46.6960, lng: -1.9450, lieu: "Front de mer", statut: "verifier", loc: "approx", maj: "24 février 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Œuvre signalée par un habitant : ensemble sculpté en pierre dédié aux marins disparus en mer.",
+    histoire: "Fiche ouverte sur signalement. L'attribution à Henri Murail doit être vérifiée auprès de la commune avant publication.",
+    anecdote: null, sources: ["Signalement habitant, février 2026 — à vérifier"],
+    gaps: ["Attribution à confirmer", "Photographie", "Année et matériau exacts", "Coordonnées GPS précises"] },
+  { id: "buste-notable", nom: "Buste d'un notable local", commune: "La Roche-sur-Yon", dept: "Vendée (85)", annee: 1979, periode: "Années 1970", type: "Buste", materiau: "Bronze", dimensions: "H 55 cm", lat: 46.6705, lng: -1.4265, lieu: "Lieu à préciser", statut: "brouillon", loc: "absente", maj: "18 février 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Buste en bronze mentionné dans les papiers de l'atelier, non localisé à ce jour.",
+    histoire: "Mention manuscrite dans un carnet de commandes de l'atelier. Ni le modèle ni l'emplacement actuel ne sont identifiés.",
+    anecdote: null, sources: ["Carnet de commandes de l'atelier, archives familiales"],
+    gaps: ["Identité du modèle", "Emplacement actuel", "Photographie"] },
+  { id: "relief-ecole", nom: "Bas-relief d'école", commune: "Challans", dept: "Vendée (85)", annee: 1984, periode: "Années 1980", type: "Bas-relief", materiau: "Pierre", dimensions: "180 × 90 cm environ", lat: 46.8450, lng: -1.8760, lieu: "Groupe scolaire, adresse à préciser", statut: "verifier", loc: "approx", maj: "14 février 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Bas-relief en pierre intégré à la façade d'un groupe scolaire.",
+    histoire: "Signalé par un ancien élève. L'établissement exact reste à identifier parmi les écoles construites dans les années 1980.",
+    anecdote: null, sources: ["Témoignage recueilli en 2026"],
+    gaps: ["Établissement exact", "Photographie", "Existence après travaux"] },
+  { id: "fontaine-bourg", nom: "Fontaine du bourg", commune: "Noirmoutier-en-l'Île", dept: "Vendée (85)", annee: 1991, periode: "Années 1990", type: "Monument public", materiau: "Granit", dimensions: "À mesurer", lat: 46.9985, lng: -2.2570, lieu: "Place du bourg", statut: "brouillon", loc: "approx", maj: "8 février 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Ensemble sculpté associé à une fontaine, attribution en cours de vérification.",
+    histoire: "Fiche ouverte à la suite d'une conversation avec les services techniques de la commune.",
+    anecdote: null, sources: [],
+    gaps: ["Attribution", "Année", "Photographie", "Sources documentaires"] },
+  { id: "figure-jardin", nom: "Figure de jardin", commune: "Les Sables-d'Olonne", dept: "Vendée (85)", annee: 1972, periode: "Années 1970", type: "Statue", materiau: "Pierre", dimensions: "H 120 cm environ", lat: 46.4970, lng: -1.7830, lieu: "Jardin privé", statut: "verifier", loc: "approx", maj: "3 février 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Statue de pierre dans un jardin privé, signalée par les propriétaires actuels.",
+    histoire: "Achetée par la famille précédente directement à l'atelier, selon les propriétaires. Facture non retrouvée.",
+    anecdote: null, sources: ["Témoignage des propriétaires, 2026"],
+    gaps: ["Année exacte", "Photographie", "Accord de publication des coordonnées"] },
+  { id: "stele-memoire", nom: "Stèle commémorative", commune: "Fontenay-le-Comte", dept: "Vendée (85)", annee: 1968, periode: "Premières œuvres", type: "Monument public", materiau: "Pierre", dimensions: "À mesurer", lat: 46.4670, lng: -0.8060, lieu: "Cimetière, secteur à préciser", statut: "brouillon", loc: "absente", maj: "27 janvier 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Stèle sculptée, l'une des premières commandes connues du sculpteur.",
+    histoire: "Datation issue d'une mention dans la correspondance familiale. À confirmer sur place.",
+    anecdote: null, sources: ["Correspondance familiale, archives"],
+    gaps: ["Emplacement précis", "Photographie", "Commanditaire"] },
+  { id: "groupe-enfants", nom: "Groupe d'enfants", commune: "Luçon", dept: "Vendée (85)", annee: 2003, periode: "Dernières années", type: "Statue", materiau: "Bronze", dimensions: "H 140 cm environ", lat: 46.4560, lng: -1.1650, lieu: "Parc municipal", statut: "verifier", loc: "precise", maj: "20 janvier 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Groupe sculpté en bronze installé dans un parc municipal.",
+    histoire: "Parmi les dernières œuvres publiques du sculpteur. La commune confirme la présence de l'œuvre, l'attribution reste à documenter.",
+    anecdote: null, sources: ["Échange avec les services municipaux, janvier 2026"],
+    gaps: ["Attribution formelle", "Photographie", "Date d'installation"] },
+  { id: "torse-atelier", nom: "Torse (plâtre d'atelier)", commune: "Non renseignée", dept: "Non renseigné", annee: 2005, periode: "Dernières années", type: "Étude d'atelier", materiau: "Plâtre", dimensions: "H 64 cm", lat: 46.6300, lng: -1.6200, lieu: "Atelier du sculpteur", statut: "brouillon", loc: "absente", maj: "15 janvier 2026", commanditaire: null, installation: null,
+    photos: [],
+    description: "Plâtre resté dans l'atelier, jamais fondu à notre connaissance.",
+    histoire: "Inventaire d'atelier en cours. Plusieurs plâtres attendent d'être photographiés et mesurés.",
+    anecdote: null, sources: [],
+    gaps: ["Photographie", "Année exacte", "Conservation actuelle"] }
+];
+
+class Component extends DCLogic {
+  state = {
+    route: "home", workId: "baigneuse", heroIdx: 0,
+    query: "", fCommune: "Toutes les communes", fDept: "Tous les départements",
+    fMateriau: "Tous les matériaux", fType: "Tous les types",
+    fDecade: "Toutes les décennies", fStatut: "Tous les statuts", fLoc: "Toute localisation",
+    sortKey: "recent", selectedId: null, modal: null, deleteId: null,
+    works: DATA.map(w => Object.assign({}, w)), form: null, saved: false, nomError: false
+  };
+
+  componentDidMount() { this.syncMaps(); }
+  componentDidUpdate() { this.syncMaps(); }
+
+  visible() { return this.state.works; }
+
+  matches(w) {
+    const s = this.state;
+    const q = s.query.trim().toLowerCase();
+    if (q) {
+      const hay = [w.nom, w.commune, w.materiau, w.type, String(w.annee), w.description, w.lieu].join(" ").toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    if (s.fCommune.indexOf("Toutes") !== 0 && w.commune !== s.fCommune) return false;
+    if (s.fDept.indexOf("Tous") !== 0 && w.dept !== s.fDept) return false;
+    if (s.fMateriau.indexOf("Tous") !== 0 && w.materiau !== s.fMateriau) return false;
+    if (s.fType.indexOf("Tous") !== 0 && w.type !== s.fType) return false;
+    if (s.fDecade.indexOf("Toutes") !== 0 && String(Math.floor(w.annee / 10) * 10) !== s.fDecade.replace(/\D/g, "")) return false;
+    if (s.fStatut.indexOf("Tous") !== 0) {
+      const key = Object.keys(STATUTS).find(k => STATUTS[k].label === s.fStatut);
+      if (w.statut !== key) return false;
+    }
+    if (s.fLoc.indexOf("Toute") !== 0) {
+      const lk = Object.keys(LOCS).find(k => LOCS[k].label === s.fLoc);
+      if ((w.loc || "absente") !== lk) return false;
+    }
+    return true;
+  }
+
+  decorate(w) {
+    const st = STATUTS[w.statut];
+    const lc = LOCS[w.loc] || LOCS.absente;
+    const main = (w.photos && w.photos.find(p => p.src)) || null;
+    return Object.assign({}, w, {
+      photo: main ? main.src : null,
+      noPhoto: !main,
+      statutLabel: st.label, statutColor: st.color, statutBorder: st.border,
+      locLabel: lc.label, locColor: lc.color, locBorder: lc.border,
+      excerpt: w.description,
+      gapLabel: (w.gaps && w.gaps.length ? w.gaps.length + " information(s) manquante(s) : " + w.gaps.slice(0, 2).join(", ").toLowerCase() : "Fiche complète"),
+      open: () => this.setState({ route: "work", workId: w.id, heroIdx: 0, modal: null }),
+      select: () => { this.setState({ selectedId: w.id }); this.flyTo(w); },
+      edit: () => this.openForm(w.id),
+      remove: () => this.setState({ modal: "delete", deleteId: w.id })
+    });
+  }
+
+  openForm(id) {
+    const w = this.state.works.find(x => x.id === id);
+    const f = w
+      ? { id: w.id, nom: w.nom, description: w.description, annee: String(w.annee), periode: w.periode, type: w.type, materiau: w.materiau, dimensions: w.dimensions, lieu: w.lieu, commune: w.commune, dept: w.dept, loc: w.loc || "absente", lat: String(w.lat), lng: String(w.lng), histoire: w.histoire, commanditaire: w.commanditaire || "", installation: w.installation || "", restauration: "", sources: (w.sources || []).join("\n"), notes: "", statut: w.statut, photos: (w.photos || []).map(p => Object.assign({}, p)) }
+      : { id: null, nom: "", description: "", annee: "", periode: "", type: "Monument public", materiau: "Bronze", dimensions: "", lieu: "", commune: "", dept: "Vendée (85)", loc: "approx", lat: "46.6700", lng: "-1.4300", histoire: "", commanditaire: "", installation: "", restauration: "", sources: "", notes: "", statut: "brouillon", photos: [] };
+    this.setState({ route: "admin-edit", form: f, saved: false, nomError: false });
+  }
+
+  onField = (e) => {
+    const k = e.target.dataset.field, v = e.target.value;
+    this.setState(s => ({ form: Object.assign({}, s.form, { [k]: v }), saved: false, nomError: k === "nom" ? false : s.nomError }));
+    if ((k === "lat" || k === "lng") && this._picker && this._pickerMarker) {
+      const f = this.state.form;
+      const lat = parseFloat(k === "lat" ? v : f.lat), lng = parseFloat(k === "lng" ? v : f.lng);
+      if (!isNaN(lat) && !isNaN(lng)) this._pickerMarker.setLatLng([lat, lng]);
+    }
+  };
+
+  onCaption = (e) => {
+    const id = e.target.dataset.photo, v = e.target.value;
+    this.setState(s => ({ form: Object.assign({}, s.form, { photos: s.form.photos.map(p => p.id === id ? Object.assign({}, p, { caption: v }) : p) }) }));
+  };
+
+  movePhoto(id, dir) {
+    this.setState(s => {
+      const ph = s.form.photos.slice();
+      const i = ph.findIndex(p => p.id === id), j = i + dir;
+      if (i < 0 || j < 0 || j >= ph.length) return {};
+      const t = ph[i]; ph[i] = ph[j]; ph[j] = t;
+      return { form: Object.assign({}, s.form, { photos: ph }) };
+    });
+  }
+
+  setMain(id) {
+    this.setState(s => {
+      const ph = s.form.photos.slice();
+      const i = ph.findIndex(p => p.id === id);
+      if (i > 0) ph.unshift(ph.splice(i, 1)[0]);
+      return { form: Object.assign({}, s.form, { photos: ph }) };
+    });
+  }
+
+  addPhoto = () => {
+    this.setState(s => {
+      const n = s.form.photos.length + 1;
+      return { form: Object.assign({}, s.form, { photos: s.form.photos.concat([{ id: "n" + Date.now(), src: null, caption: "Photographie " + n + " — légende à saisir" }]) }) };
+    });
+  };
+
+  saveForm = () => {
+    const f = this.state.form;
+    if (!f.nom.trim()) { this.setState({ nomError: true, saved: false }); return; }
+    this.setState(s => {
+      const rec = { id: f.id || "w" + Date.now(), nom: f.nom, commune: f.commune || "Non renseignée", dept: f.dept, loc: f.loc, annee: parseInt(f.annee, 10) || 0, periode: f.periode, type: f.type, materiau: f.materiau, dimensions: f.dimensions, lat: parseFloat(f.lat) || 46.67, lng: parseFloat(f.lng) || -1.43, lieu: f.lieu, statut: f.statut, maj: "aujourd'hui", commanditaire: f.commanditaire, installation: f.installation, photos: f.photos, description: f.description, histoire: f.histoire, anecdote: null, sources: f.sources.split("\n").filter(Boolean), gaps: [] };
+      const works = f.id ? s.works.map(w => w.id === f.id ? Object.assign({}, w, rec) : w) : [rec].concat(s.works);
+      return { works: works, saved: true, form: Object.assign({}, f, { id: rec.id }) };
+    });
+  };
+
+  flyTo(w) {
+    if (this._main) this._main.flyTo([w.lat, w.lng], 13, { duration: 0.8 });
+  }
+
+  pin(w, sel) {
+    const st = (w.loc || "absente") === "precise";
+    const size = sel ? 20 : 15;
+    const bg = st ? "#8A6538" : "#F2EFE8";
+    const border = st ? "none" : "1.5px dashed #8A6538";
+    const ring = sel ? "box-shadow:0 0 0 6px rgba(138,101,56,0.3),0 0 0 1px #1B1A18;" : "box-shadow:0 0 0 4px rgba(138,101,56,0.2);";
+    return window.L.divIcon({
+      className: "hm-pin", iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+      html: '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:' + bg + ';border:' + border + ';' + ring + '"></div>'
+    });
+  }
+
+  tiles(map) {
+    window.L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19, attribution: '© OpenStreetMap · CARTO'
+    }).addTo(map);
+  }
+
+  syncMaps() {
+    const L = window.L;
+    if (!L) { if (!this._retry) this._retry = setInterval(() => { if (window.L) { clearInterval(this._retry); this._retry = null; this.syncMaps(); } }, 200); return; }
+    const s = this.state;
+
+    const mainEl = document.getElementById("hm-map-main");
+    if (mainEl && s.route === "map") {
+      if (!this._main || this._mainEl !== mainEl) {
+        this._mainEl = mainEl;
+        this._main = L.map(mainEl, { zoomControl: true, scrollWheelZoom: true }).setView([46.75, -1.55], 8);
+        this.tiles(this._main);
+        this._layer = null;
+      }
+      const list = this.visible().filter(w => this.matches(w));
+      if (this._layer) this._main.removeLayer(this._layer);
+      let group;
+      try { group = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, iconCreateFunction: c => L.divIcon({ className: "hm-cluster", iconSize: [32, 32], html: '<div style="width:32px;height:32px;border-radius:50%;background:#1B1A18;color:#F2EFE8;display:flex;align-items:center;justify-content:center;font-family:IBM Plex Mono,monospace;font-size:12px">' + c.getChildCount() + '</div>' }) }); }
+      catch (e) { group = L.layerGroup(); }
+      list.forEach(w => {
+        const m = L.marker([w.lat, w.lng], { icon: this.pin(w, w.id === s.selectedId), title: w.nom });
+        m.on("click", () => this.setState({ selectedId: w.id }));
+        group.addLayer(m);
+      });
+      this._layer = group.addTo(this._main);
+      setTimeout(() => this._main && this._main.invalidateSize(), 60);
+    } else if (this._main && s.route !== "map") { this._main.remove(); this._main = null; this._mainEl = null; this._layer = null; }
+
+    const miniEl = document.getElementById("hm-map-mini");
+    const w = this.currentWork();
+    if (miniEl && s.route === "work" && w) {
+      if (this._mini && this._miniEl !== miniEl) { this._mini.remove(); this._mini = null; }
+      if (!this._mini) {
+        this._miniEl = miniEl;
+        this._mini = L.map(miniEl, { zoomControl: false, scrollWheelZoom: false, dragging: false, attributionControl: false });
+        this.tiles(this._mini);
+        this._miniMarker = L.marker([w.lat, w.lng], { icon: this.pin(w, true) }).addTo(this._mini);
+      } else { this._miniMarker.setLatLng([w.lat, w.lng]).setIcon(this.pin(w, true)); }
+      this._mini.setView([w.lat, w.lng], 14);
+      setTimeout(() => this._mini && this._mini.invalidateSize(), 60);
+    } else if (this._mini && s.route !== "work") { this._mini.remove(); this._mini = null; this._miniEl = null; }
+
+    const pickEl = document.getElementById("hm-map-picker");
+    if (pickEl && s.route === "admin-edit" && s.form) {
+      const lat = parseFloat(s.form.lat) || 46.67, lng = parseFloat(s.form.lng) || -1.43;
+      if (this._picker && this._pickerEl !== pickEl) { this._picker.remove(); this._picker = null; }
+      if (!this._picker) {
+        this._pickerEl = pickEl;
+        this._picker = L.map(pickEl, { scrollWheelZoom: true, attributionControl: false }).setView([lat, lng], 13);
+        this.tiles(this._picker);
+        this._pickerMarker = L.marker([lat, lng], { draggable: true, icon: this.pin({ statut: "publie" }, true) }).addTo(this._picker);
+        const set = ll => this.setState(st2 => ({ form: Object.assign({}, st2.form, { lat: ll.lat.toFixed(5), lng: ll.lng.toFixed(5) }), saved: false }));
+        this._pickerMarker.on("dragend", e => set(e.target.getLatLng()));
+        this._picker.on("click", e => { this._pickerMarker.setLatLng(e.latlng); set(e.latlng); });
+        setTimeout(() => this._picker && this._picker.invalidateSize(), 60);
+      }
+    } else if (this._picker && s.route !== "admin-edit") { this._picker.remove(); this._picker = null; this._pickerEl = null; }
+  }
+
+  currentWork() { return this.state.works.find(w => w.id === this.state.workId) || this.state.works[0] || EMPTY_WORK; }
+
+  uniq(key) { return Array.from(new Set(this.state.works.map(w => w[key]))).sort(); }
+
+  renderVals() {
+    const s = this.state;
+    const works = this.state.works.map(w => this.decorate(w));
+    const filtered = works.filter(w => this.matches(w));
+    const sorted = filtered.slice().sort((a, b) =>
+      s.sortKey === "alpha" ? a.nom.localeCompare(b.nom, "fr")
+      : s.sortKey === "commune" ? a.commune.localeCompare(b.commune, "fr")
+      : s.sortKey === "ancien" ? a.annee - b.annee : b.annee - a.annee);
+    const w = this.decorate(this.currentWork());
+    const photos = (w.photos || []).length ? w.photos : [{ id: "none", src: null, caption: "Aucune photographie" }];
+    const heroIdx = Math.min(s.heroIdx, photos.length - 1);
+    const hero = photos[heroIdx];
+    const years = works.map(x => x.annee).filter(Boolean);
+    const communes = new Set(works.map(x => x.commune).filter(c => c !== "Non renseignée"));
+    const decades = Array.from(new Set(works.map(x => Math.floor(x.annee / 10) * 10))).sort();
+    const nav = [
+      { key: "admin", label: "Tableau de bord" },
+      { key: "admin-list", label: "Sculptures" },
+      { key: "admin-edit", label: "Ajouter / modifier" },
+      { key: "admin-ds", label: "Design system" }
+    ];
+    const sel = s.selectedId ? works.find(x => x.id === s.selectedId) : null;
+    const del = s.deleteId ? works.find(x => x.id === s.deleteId) : null;
+    const form = s.form;
+
+    return {
+      isPublic: ["home", "map", "gallery", "work", "bio", "search"].indexOf(s.route) > -1,
+      isHome: s.route === "home", isMap: s.route === "map", isGallery: s.route === "gallery",
+      isWork: s.route === "work", isBio: s.route === "bio", isSearch: s.route === "search",
+      isAdmin: s.route.indexOf("admin") === 0,
+      isAdminDash: s.route === "admin", isAdminList: s.route === "admin-list",
+      isAdminEdit: s.route === "admin-edit" && !!form, isAdminDS: s.route === "admin-ds",
+
+      publicNav: [
+        { key: "home", label: "Accueil" }, { key: "map", label: "Carte" },
+        { key: "gallery", label: "Galerie" }, { key: "bio", label: "Henri Murail" },
+        { key: "search", label: "Recherche" }
+      ].map(n => ({
+        label: n.label,
+        color: s.route === n.key ? "#1B1A18" : "#5C574E",
+        mark: s.route === n.key ? "#8A6538" : "transparent",
+        go: () => this.setState({ route: n.key, modal: null })
+      })),
+      goHome: () => this.setState({ route: "home", modal: null }),
+      goMap: () => this.setState({ route: "map", modal: null }),
+      goGallery: () => this.setState({ route: "gallery", modal: null }),
+      goBio: () => this.setState({ route: "bio", modal: null }),
+      goSearch: () => this.setState({ route: "search", modal: null }),
+      goAdmin: () => this.setState({ route: "admin", modal: null }),
+      goAdminList: () => this.setState({ route: "admin-list" }),
+      goMapToWork: () => { this.setState({ route: "map", selectedId: w.id }); },
+      newWork: () => this.openForm(null),
+
+      works, filtered, sorted, recent: works.slice(0, 4),
+      toCheck: works.filter(x => x.gaps && x.gaps.length).slice(0, 5),
+      isEmpty: filtered.length === 0,
+      countLabel: filtered.length + " sculpture" + (filtered.length > 1 ? "s" : "") + " sur " + works.length + " recensée" + (works.length > 1 ? "s" : ""),
+      searchCountLabel: filtered.length + " résultat" + (filtered.length > 1 ? "s" : ""),
+
+      stats: [
+        { value: works.length, label: "Sculptures recensées" },
+        { value: communes.size, label: "Communes représentées" },
+        { value: works.filter(x => x.loc === "precise").length, label: "Œuvres localisées précisément" },
+        { value: years.length ? Math.min.apply(null, years) + "–" + Math.max.apply(null, years) : "—", label: "Années couvertes" }
+      ],
+      adminStats: [
+        { value: works.length, label: "Fiches au total", color: "#1B1A18" },
+        { value: works.filter(x => !x.gaps || !x.gaps.length).length, label: "Fiches complètes", color: "#4E6B4A" },
+        { value: works.filter(x => x.gaps && x.gaps.length).length, label: "Fiches incomplètes", color: "#B4783C" },
+        { value: works.filter(x => x.statut === "brouillon").length, label: "Brouillons", color: "#5C574E" },
+        { value: works.filter(x => x.noPhoto).length, label: "Sans photographie", color: "#A34733" }
+      ],
+      lastEdit: works[0] ? works[0].maj : "—",
+      adminNav: nav.map(n => {
+        const on = s.route === n.key || (n.key === "admin-edit" && s.route === "admin-edit");
+        return { label: n.label, bg: on ? "rgba(185,139,82,0.14)" : "transparent", color: on ? "#F2EFE8" : "#B0AA9E", mark: on ? "#B98B52" : "transparent",
+          go: () => n.key === "admin-edit" ? this.openForm(s.form ? s.form.id : "baigneuse") : this.setState({ route: n.key }) };
+      }),
+
+      query: s.query, sortKey: s.sortKey,
+      fCommune: s.fCommune, fDept: s.fDept, fMateriau: s.fMateriau, fType: s.fType, fDecade: s.fDecade, fStatut: s.fStatut, fLoc: s.fLoc,
+      communeOptions: ["Toutes les communes"].concat(this.uniq("commune")),
+      deptOptions: ["Tous les départements"].concat(this.uniq("dept")),
+      materiauOptions: ["Tous les matériaux"].concat(this.uniq("materiau")),
+      typeOptions: ["Tous les types"].concat(this.uniq("type")),
+      decadeOptions: ["Toutes les décennies"].concat(decades.map(d => "Années " + d)),
+      statutOptions: ["Tous les statuts", "Publié", "À vérifier", "Brouillon"],
+      locOptions: ["Toute localisation", "Localisée", "Approximative", "Non localisée"],
+      onQuery: e => this.setState({ query: e.target.value }),
+      onCommune: e => this.setState({ fCommune: e.target.value }),
+      onDept: e => this.setState({ fDept: e.target.value }),
+      onMateriau: e => this.setState({ fMateriau: e.target.value }),
+      onType: e => this.setState({ fType: e.target.value }),
+      onDecade: e => this.setState({ fDecade: e.target.value }),
+      onStatut: e => this.setState({ fStatut: e.target.value }),
+      onLoc: e => this.setState({ fLoc: e.target.value }),
+      onSort: e => this.setState({ sortKey: e.target.value }),
+      resetFilters: () => this.setState({ query: "", fCommune: "Toutes les communes", fDept: "Tous les départements", fMateriau: "Tous les matériaux", fType: "Tous les types", fDecade: "Toutes les décennies", fStatut: "Tous les statuts", fLoc: "Toute localisation" }),
+      suggestions: ["Bronze", "Saint-Jean-de-Monts", "1999", "Monument public", "Étude d'atelier"].map(l => ({ label: l, apply: () => this.setState({ query: l }) })),
+
+      selected: sel, clearSelected: () => this.setState({ selectedId: null }),
+      noSelection: !sel,
+      mapLegend: [
+        { label: "Localisée", bg: "#8A6538", border: "none" },
+        { label: "À situer", bg: "#F2EFE8", border: "1.5px dashed #8A6538" },
+        { label: "Regroupement", bg: "#1B1A18", border: "none" }
+      ],
+      openSelected: () => sel && this.setState({ route: "work", workId: sel.id, heroIdx: 0 }),
+      locateMe: () => { if (navigator.geolocation && this._main) navigator.geolocation.getCurrentPosition(p => this._main.flyTo([p.coords.latitude, p.coords.longitude], 12)); },
+      fitAll: () => this._main && this._main.setView([46.75, -1.55], 8),
+
+      work: w,
+      heroPhoto: hero.src, heroMissing: !hero.src, heroCaption: hero.caption,
+      workPhotos: photos.map((p, i) => ({ src: p.src, caption: p.caption, border: i === heroIdx ? "#8A6538" : "rgba(27,26,24,0.14)", select: () => this.setState({ heroIdx: i }) })),
+      workFacts: [
+        { k: "Date", v: w.annee ? String(w.annee) : "Inconnue" },
+        { k: "Période", v: w.periode },
+        { k: "Lieu", v: w.lieu },
+        { k: "Commune", v: w.commune + " — " + w.dept },
+        { k: "Coordonnées", v: w.lat.toFixed(4) + ", " + w.lng.toFixed(4) },
+        { k: "Localisation", v: w.locLabel },
+        { k: "Matériau", v: w.materiau },
+        { k: "Dimensions", v: w.dimensions },
+        { k: "Commanditaire", v: w.commanditaire || "Non renseigné" },
+        { k: "Installation", v: w.installation || "Non renseignée" },
+        { k: "Statut", v: w.statutLabel }
+      ],
+      hasGaps: !!(w.gaps && w.gaps.length),
+
+      timeline: [
+        { year: "1931", periode: "Origines", text: "Naissance. Éléments d'état civil à confirmer avec la famille." },
+        { year: "1960s", periode: "Premières œuvres", text: "Premières commandes locales : stèles et travaux de pierre en Vendée." },
+        { year: "1970s", periode: "Atelier", text: "Installation durable de l'atelier ; bustes et figures de jardin." },
+        { year: "1980s", periode: "Commandes publiques", text: "Monuments et bas-reliefs pour les communes du littoral." },
+        { year: "1990s", periode: "Bronze monumental", text: "Monument au Général Leclerc à Nantes (1995), puis La Baigneuse à Saint-Jean-de-Monts (1999)." },
+        { year: "2000s", periode: "Dernières années", text: "Œuvres tardives et travail d'atelier, jusqu'à son décès en 2012." }
+      ],
+
+      form: form ? Object.assign({}, form, { statutLabel: STATUTS[form.statut].label }) : null,
+      formTitle: form && form.id ? "Modifier — " + (form.nom || "sans titre") : "Ajouter une sculpture",
+      formPhotos: form ? form.photos.map((p, i) => ({
+        id: p.id, src: p.src, caption: p.caption,
+        border: i === 0 ? "#8A6538" : "rgba(27,26,24,0.14)",
+        mainLabel: i === 0 ? "★ Photo principale" : "Définir principale",
+        mainColor: i === 0 ? "#8A6538" : "#5C574E",
+        setMain: () => this.setMain(p.id), up: () => this.movePhoto(p.id, -1), down: () => this.movePhoto(p.id, 1),
+        remove: () => this.setState(st => ({ form: Object.assign({}, st.form, { photos: st.form.photos.filter(x => x.id !== p.id) }) }))
+      })) : [],
+      noFormPhotos: !!(form && form.photos.length === 0),
+      onField: this.onField, onCaption: this.onCaption, addPhoto: this.addPhoto, saveForm: this.saveForm,
+      saved: s.saved, nomError: s.nomError, nomBorder: s.nomError ? "#A34733" : "rgba(27,26,24,0.2)",
+
+      palette: [
+        { name: "Ivoire", hex: "#F2EFE8" }, { name: "Pierre", hex: "#E8E3D8" }, { name: "Papier", hex: "#F8F6F1" },
+        { name: "Anthracite", hex: "#1B1A18" }, { name: "Encre douce", hex: "#5C574E" },
+        { name: "Bronze", hex: "#8A6538" }, { name: "Cuivre clair", hex: "#B98B52" },
+        { name: "Vert-de-gris", hex: "#4E6B4A" }, { name: "Alerte", hex: "#A34733" }
+      ],
+      badges: [
+        { label: "Publié", color: STATUTS.publie.color, border: STATUTS.publie.border },
+        { label: "À vérifier", color: STATUTS.verifier.color, border: STATUTS.verifier.border },
+        { label: "Brouillon", color: STATUTS.brouillon.color, border: STATUTS.brouillon.border },
+        { label: "Sans photographie", color: "#A34733", border: "rgba(163,71,51,0.45)" }
+      ],
+
+      showReport: s.modal === "report", showDelete: s.modal === "delete",
+      deleteName: del ? del.nom : "",
+      stop: e => e.stopPropagation(),
+      openReport: () => this.setState({ modal: "report" }),
+      closeModal: () => this.setState({ modal: null, deleteId: null }),
+      confirmDelete: () => this.setState(st => ({ works: st.works.filter(x => x.id !== st.deleteId), modal: null, deleteId: null }))
+    };
+  }
+}
+</script>
+</body>
+</html>
